@@ -1,0 +1,74 @@
+- generic [active] [ref=e1]:
+  - link "Fara í efni" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "Kyogre Verkefni 4" [ref=e4] [cursor=pointer]:
+      - /url: "#main"
+      - text: Kyogre
+      - generic [ref=e5]: Verkefni 4
+    - navigation "Á síðunni" [ref=e6]:
+      - link "Spilið" [ref=e7] [cursor=pointer]:
+        - /url: "#spil"
+      - link "Handastjórnun" [ref=e8] [cursor=pointer]:
+        - /url: "#handapat"
+  - main [ref=e9]:
+    - region "Kyogre í 3D" [ref=e10]:
+      - generic [ref=e11]:
+        - heading "Kyogre í 3D" [level=1] [ref=e12]
+        - paragraph [ref=e13]: Skoðaðu líkanið hér eða opnaðu það í AR í símanum.
+      - generic [ref=e14]:
+        - generic [ref=e15]:
+          - article "Kyogre TCG spil" [ref=e16]:
+            - heading "Kyogre HP 240" [level=2] [ref=e17]:
+              - text: Kyogre
+              - generic [ref=e18]: HP 240
+            - img "Kyogre 3D líkan með bláum bægslum" [ref=e19]
+            - paragraph [ref=e20]: Vatn · Þjóðsagnavera
+            - paragraph [ref=e21]:
+              - strong [ref=e22]: Sjávarbylgja
+              - generic [ref=e23]: "150"
+            - text: Aðdáendaspil · Verkefni 4
+          - button "Opna í AR" [disabled] [ref=e25]
+          - status [ref=e26]: AR virkar í samhæfum síma þegar síðan er opnuð yfir HTTPS.
+        - generic [ref=e27]:
+          - generic [ref=e28]:
+            - generic:
+              - heading "3D líkan" [level=2]
+              - generic: Kyogre
+            - img "Þrívítt Kyogre líkan" [ref=e29]
+            - status: Sæki 3D líkanið… 100%
+          - generic [ref=e32]:
+            - button "Byrja hreyfingu" [disabled] [ref=e33]
+            - button "Stöðva" [disabled] [ref=e34]
+          - paragraph [ref=e35]: "Í AR: beindu myndavélinni að borði eða gólfi. Bankaðu á hringinn til að setja Kyogre þar."
+    - region "Handastjórnun" [ref=e36]:
+      - generic [ref=e37]:
+        - heading "Handastjórnun" [level=2] [ref=e38]
+        - paragraph [ref=e39]: Kveiktu á myndavélinni og færðu höndina til vinstri eða hægri í myndinni.
+        - generic [ref=e40]:
+          - generic [ref=e41]:
+            - term [ref=e42]: Til vinstri
+            - definition [ref=e43]: Hreyfingin byrjar.
+          - generic [ref=e44]:
+            - term [ref=e45]: Til hægri
+            - definition [ref=e46]: Hreyfingin stöðvast.
+          - generic [ref=e47]:
+            - term [ref=e48]: Í miðjunni
+            - definition [ref=e49]: Engin breyting.
+        - paragraph [ref=e50]: Myndin er spegluð. Grænu punktarnir sýna úlnlið og rót löngutangar.
+      - generic [ref=e51]:
+        - generic [ref=e52]:
+          - generic "Spegluð mynd af höndinni þinni" [ref=e53]
+          - generic "Mælipunktar handar"
+          - generic:
+            - generic: ← Byrja
+            - generic: Stöðva →
+          - generic:
+            - paragraph: Myndavélin er slökkt
+        - generic [ref=e54]:
+          - button "Kveikja á myndavél" [disabled] [ref=e55]
+          - status [ref=e56]: Myndavélin er slökkt.
+        - paragraph [ref=e57]: Handastjórnunin vinnur úr myndinni í vafranum.
+  - contentinfo [ref=e58]:
+    - text: Verkefni 4 · Three.js, WebXR og MediaPipe
+    - generic [ref=e59]: Pokémon og Kyogre tilheyra sínum rétthöfum.
