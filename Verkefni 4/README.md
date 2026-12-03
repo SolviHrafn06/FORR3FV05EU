@@ -1,27 +1,28 @@
-# Verkefni 4
+# Verkefni 4 –
+## Bendingar
 
-Einföld síða með Kyogre TCG spili, Three.js, WebXR og MediaPipe Hand Landmarker.
+| Bending | Aðgerð |
+|---|---|
+| ✊ | Árás (10 skaði) |
+| ✌️ | Ofurárás (25 skaði) |
+| 👍 | Ný umferð, allir fá fullt líf |
 
-## Keyra
+Bendingin virkar einu sinni; slepptu henni og gerðu hana aftur til að ráðast aftur.
 
-Keyrðu `python -m http.server 8000` í möppunni og opnaðu http://localhost:8000.
-Í síma þarf HTTPS (t.d. GitHub Pages). Nettenging þarf fyrir söfnin.
+## Í síma
 
-## Nota
+- Síminn þarf **https** til að fá myndavélina (Live Server á `http://192.168…` virkar ekki).
+  Einfaldast er GitHub Pages (ókeypis): Settings → Pages → veldu greinina, og opnaðu
+  `…/Verkefni%204/` í símanum.
+- Haltu símanum í annarri hendi á ská yfir spilunum og gerðu bendingarnar með hinni
+  hendinni fyrir framan myndavélina. Pokémoninn helst í ~½ s þó höndin fari yfir spilið.
+- Færðu hvert spil fyrst inn á miðja mynd þar til Pokémoninn birtist.
+- Myndavélin er sýnd í hæstu upplausn sem hún býður upp á, en spilaleitin og
+  handagreiningin vinna úr smækkuðu afriti (960 px) svo leikurinn haldist hraður.
 
-- **START AR**: beindu símanum að borði/gólfi og bankaðu á hringinn. Notar AR takka og hit-test, leyfðar varaleiðir verkefnisins. Líkanið fylgir ekki spilinu.
-- **Byrja / Stöðva**: stýra AnimationClip líkansins.
-- **Kveikja á myndavél**: hönd vinstra megin í myndinni byrjar hreyfingu; hægra megin stöðvar hana. Miðjan gerir ekkert.
-- Notar meðaltal x-hnita úlnliðs (0) og rótar löngutangar (9). Grænir punktar og lína sýna mælinguna. Mynd og punktar eru spegluð saman.
-- **Slökkva á myndavél** lokar myndavélarstraumnum. Myndin er unnin í vafranum.
+## Ef þú breytir spilunum
 
-## Skrár
+`kort/targets.mind` er tilbúin fyrir Mewtwo, Lugia og Kyogre. Ef þú breytir myndunum eða
+röðinni í `kort.js`: eyddu `kort/targets.mind`, opnaðu síðuna, smelltu á **Vista targets.mind**
+og settu nýju skrána í `kort/`.
 
-- `index.html`: síða og TCG spil, með ljósmynd úr 3D líkaninu.
-- `style.css`: einfalt útlit fyrir síma.
-- `main.js`: 3D líkan, hreyfing, AR, hit-test og skuggar.
-- `hands.js`: myndavél og mælipunktar.
-
-AR og raunbirtumat þurfa samhæfan síma og vafra. XREstimatedLight stýrir skuggaljósinu þegar tækið styður light-estimation; annars er lýsing föst. Handapat virkar sjálfstætt án AR. Raunverulegar handabendingar og AR þarf að prófa á tæki.
-
-Líkön og myndir í `Models/` og `kort/` eru úr fyrri verkefnismöppunni. Réttindaupplýsingar þeirra eru varðveittar. Kyogre/Pokémon tilheyra sínum rétthöfum. Þetta er aðdáendaspil fyrir skólaverkefni.
