@@ -8,8 +8,17 @@ const MP_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/was
 const BENDINGALIKAN = 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task';
 
 const ARASIR = {
-  Closed_Fist: { nafn: 'Árás', skadi: 10, bid: 1.2 },
-  Victory: { nafn: 'Ofurárás', skadi: 25, bid: 3 },
+  Closed_Fist: { nafn: 'Árás', skadi: 10, bid: 1.2, klippa: 'attack' },
+  Victory: { nafn: 'Ofurárás', skadi: 25, bid: 3, klippa: 'ofur' },
+};
+
+// Lykilorð til að finna klippur í .glb ef nöfn eru ekki gefin í kort.js (fyrsta sem passar vinnur)
+const LYKILORD = {
+  idle: ['idle'],
+  attack: ['physical', 'attack'],
+  ofur: ['ranged', 'special', 'attack'],
+  hit: ['hit', 'damage'],
+  faint: ['faint', 'death', 'die'],
 };
 
 const stada = document.getElementById('stada');
@@ -93,12 +102,14 @@ async function hladaLikani(k) {
   }
 }
 
-// Hæð ≈ 0,75 spilabreiddir × skali, fætur á y=0, miðjað
+// Hæð mest 0,75 spilabreiddir og breidd/dýpt mest 1 spilabreidd (× skali), fætur á y=0, miðjað.
+// Breiddarmörkin halda t.d. vængjum Lugia og hala Mewtwo nokkurn veginn á spilinu.
 function jafna(likan, skali) {
-  const haed = 0.75 * skali;
   const kassi = new THREE.Box3().setFromObject(likan);
-  likan.scale.multiplyScalar(haed / (kassi.getSize(new THREE.Vector3()).y || 1));
+  const s = kassi.getSize(new THREE.Vector3());
+  likan.scale.multiplyScalar(skali * Math.min(0.75 / (s.y || 1), 1 / (Math.max(s.x, s.z) || 1)));
   kassi.setFromObject(likan);
+  const haed = kassi.max.y - kassi.min.y;
   const midja = kassi.getCenter(new THREE.Vector3());
   likan.position.x -= midja.x;
   likan.position.z -= midja.z;
@@ -107,8 +118,12 @@ function jafna(likan, skali) {
 }
 
 function finnaKlippu(klippur, nofn, lykill) {
-  return klippur.find((k) => k.name === nofn?.[lykill])
-    ?? klippur.find((k) => k.name.toLowerCase().includes(lykill));
+  const nafngreind = klippur.find((k) => k.name === nofn?.[lykill]);
+  if (nafngreind) return nafngreind;
+  for (const ord of LYKILORD[lykill]) {
+    const k = klippur.find((c) => c.name.toLowerCase().includes(ord));
+    if (k) return k;
+  }
 }
 
 // Spilar klippu; skilar lengd hennar eða 0 ef hún er ekki til
@@ -186,7 +201,7 @@ function buaTilPokemon(k, i) {
     toppur.position.y = haed * 1.1;
     pop.add(likan);
     p.mixer = new THREE.AnimationMixer(likan);
-    for (const lykill of ['idle', 'attack', 'hit', 'faint']) p.klippur[lykill] = finnaKlippu(klippur, k.klippur, lykill);
+    for (const lykill of Object.keys(LYKILORD)) p.klippur[lykill] = finnaKlippu(klippur, k.klippur, lykill);
     p.mixer.addEventListener('finished', (e) => {
       if (e.action === p.virk && !p.rotad) spila(p, 'idle', true);
     });
@@ -221,13 +236,14 @@ function aras(p, a, andstaedingur = naestiAndstaedingur(p)) {
   p.upptekinn = true;
   segja(`${p.kort.nafn} notaði ${a.nafn}!`);
 
-  let lengd = spila(p, 'attack');
+  let lengd = spila(p, a.klippa);
   if (!lengd) {
     lengd = 0.6;
     tween(lengd, (t) => { p.lunge.position.z = Math.sin(t * Math.PI) * 0.35; });
   }
   const u = umferd;
-  bida(lengd / 2).then(() => { if (u === umferd) hitta(p, andstaedingur, a.skadi); });
+  // árásin fellur niður ef spilið var tekið burt eða ný umferð hófst í millitíðinni
+  bida(lengd / 2).then(() => { if (u === umferd && p.synilegt) hitta(p, andstaedingur, a.skadi); });
   bida(lengd).then(() => { p.upptekinn = false; });
   return true;
 }
@@ -372,9 +388,35 @@ function uppfaeraMerki() {
     p.toppur.getWorldPosition(v).project(mindarThree.camera);
     p.skjar.x = (v.x + 1) / 2 * innerWidth;
     p.skjar.y = (1 - v.y) / 2 * innerHeight;
-    p.merki.style.left = `${p.skjar.x}px`;
-    p.merki.style.top = `${p.skjar.y}px`;
+    // halda merkinu innan skjásins (merkið er miðjað, ~60px hvorum megin)
+    p.merki.style.left = `${Math.min(Math.max(p.skjar.x, 64), innerWidth - 64)}px`;
+    p.merki.style.top = `${Math.max(p.skjar.y, 70)}px`;
   }
+}
+
+// Myndavélin í eins mikilli upplausn og hún ræður við er birt á skjánum (#myndavel).
+// MindAR og handagreiningin fá smækkað afrit: MindAR vinnur úr hverjum pixli og
+// hægði á sér úr ~24 í ~3 ramma/s í 1080p í prófun. Sama hlutfall → allt passar saman.
+const GREINING = 960; // lengri hlið afritsins í px
+async function raesaMyndavel() {
+  const straumur = await navigator.mediaDevices.getUserMedia({
+    audio: false,
+    video: { facingMode: 'environment', width: { ideal: 4096 }, height: { ideal: 4096 } },
+  });
+  const skjar = document.getElementById('myndavel');
+  skjar.srcObject = straumur;
+  await skjar.play();
+  const { videoWidth: breidd, videoHeight: haed } = skjar;
+  const k = Math.min(1, GREINING / Math.max(breidd, haed));
+  const strigi = document.createElement('canvas');
+  strigi.width = Math.round(breidd * k);
+  strigi.height = Math.round(haed * k);
+  const c2 = strigi.getContext('2d');
+  (function afrita() {
+    c2.drawImage(skjar, 0, 0, strigi.width, strigi.height);
+    requestAnimationFrame(afrita);
+  })();
+  return { smaer: strigi.captureStream(30), breidd, haed };
 }
 
 async function raesa() {
@@ -386,6 +428,11 @@ async function raesa() {
       maxTrack: KORT.length,
       uiLoading: 'no',
       uiScanning: 'no',
+      // höndin fer oft yfir spilin: halda Pokémon í ~0,5 s áður en hann hverfur
+      missTolerance: 15,
+      // minna titringur þegar síminn er haldinn á ská (á kostnað örlítillar seinkunar)
+      filterMinCF: 0.0001,
+      filterBeta: 0.001,
     });
     const { renderer, scene, camera } = mindarThree;
     scene.add(new THREE.HemisphereLight(0xffffff, 0x444466, 1.5));
@@ -395,8 +442,18 @@ async function raesa() {
     KORT.forEach(buaTilPokemon);
 
     segja('Ræsi myndavél…');
-    await mindarThree.start();
-    segja('Beindu myndavélinni að tveimur spilum.');
+    const { smaer, breidd, haed } = await raesaMyndavel();
+    // MindAR opnar myndavélina sjálf; látum hana fá smækkaða afritið í staðinn
+    const upphaflegGUM = navigator.mediaDevices.getUserMedia;
+    navigator.mediaDevices.getUserMedia = async () => smaer;
+    try {
+      await mindarThree.start();
+    } finally {
+      navigator.mediaDevices.getUserMedia = upphaflegGUM;
+    }
+    mindarThree.video.style.opacity = '0'; // skarpa myndin í #myndavel sést í staðinn
+    console.info(`Myndavél: ${breidd}×${haed}, greining: ${mindarThree.video.videoWidth}×${mindarThree.video.videoHeight}`);
+    segja(`Beindu myndavélinni að tveimur spilum. (${breidd}×${haed})`);
 
     const klukka = new THREE.Clock();
     renderer.setAnimationLoop(() => {

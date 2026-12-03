@@ -2,7 +2,7 @@
 <html lang="is">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>AR Pokémon bardagi</title>
   <link rel="stylesheet" href="./style.css">
   <!-- three verður að vera 0.160.0: mind-ar 1.2.5 flytur inn sRGBEncoding sem var fjarlægt í r162 -->
@@ -20,6 +20,7 @@
   <script type="module" src="./main.js"></script>
 </head>
 <body>
+  <video id="myndavel" autoplay muted playsinline></video>
   <div id="ar"></div>
   <canvas id="hendur"></canvas>
   <div id="merki"></div>

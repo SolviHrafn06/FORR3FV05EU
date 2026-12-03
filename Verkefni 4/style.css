@@ -9,7 +9,16 @@ html, body {
   font-family: system-ui, sans-serif;
 }
 
-/* MindAR setur myndavélina og three-strigann inn í #ar */
+/* Skarpa myndavélarmyndin; "cover" eins og MindAR notar svo líkönin passi á spilin */
+#myndavel {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* MindAR setur (falið) greiningarmyndbandið og three-strigann inn í #ar */
 #ar {
   position: fixed;
   inset: 0;
