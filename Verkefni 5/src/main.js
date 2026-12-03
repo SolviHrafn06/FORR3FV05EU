@@ -101,6 +101,7 @@ async function startAR() {
   hitSource = await session.requestHitTestSource({ space: viewerSpace });
   session.addEventListener('select', () => { if (!placed) place(); });
   session.addEventListener('end', exitGame);
+  document.documentElement.classList.add('ar');
   enterGame();
   setPlacingUI(true);
 }
@@ -149,6 +150,7 @@ function exitGame() {
   reticle.visible = false;
   backdrop.visible = false;
   scene.background = null;
+  document.documentElement.classList.remove('ar');
   show($('game'), false);
   show($('start'), true);
 }
@@ -158,6 +160,7 @@ function setPlacingUI(placing) {
   show($('pad'), !placing);
   show($('btn-move'), !placing && mode === 'ar');
   show($('hint'), placing);
+  if (placing) show($('serve-hint'), false);
 }
 
 const _m = new THREE.Matrix4();

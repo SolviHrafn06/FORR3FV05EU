@@ -21,6 +21,8 @@ canvas { display: block; }
   gap: 14px; padding: 24px; text-align: center;
 }
 #start { background: #15171c; }
+/* In AR the camera image is drawn behind the page (Launch on iPhone), so nothing may cover it. */
+html.ar, html.ar body { background: transparent; }
 #start h1 { margin: 0; font-size: 40px; }
 #start p { max-width: 320px; margin: 0; line-height: 1.4; }
 .small { font-size: 14px; opacity: .75; }
