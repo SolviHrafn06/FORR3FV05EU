@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="is">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+  <title>Kubbabrjótur AR</title>
+  <script>
+    // Variant Launch gives iPhone a WebXR viewer. Listener must exist before the SDK loads.
+    window.launchInfo = new Promise((resolve) => {
+      window.addEventListener('vlaunch-initialized', (e) => resolve(e.detail), { once: true });
+      setTimeout(() => resolve(null), 4000);
+    });
+    const key = '%VITE_LAUNCH_KEY%';
+    if (key && !key.startsWith('%')) {
+      document.write(`<script src="https://launchar.app/sdk/v1?key=${encodeURIComponent(key)}&redirect=true"><\/script>`);
+    }
+  </script>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <div id="overlay">
+    <div id="start" class="screen">
+      <h1>Kubbabrjótur</h1>
+      <p>Beindu símanum að vegg og brjóttu kubba sem birtast á honum.</p>
+      <button id="btn-ar" disabled>Hleð…</button>
+      <button id="btn-preview" class="secondary">Prófa án AR</button>
+      <p id="start-msg" class="small"></p>
+    </div>
+
+    <div id="game" class="hidden">
+      <div id="pad" class="hidden"></div>
+      <div id="hud"><span id="score">0</span><span id="lives" aria-label="Líf"></span></div>
+      <p id="hint">Beindu símanum að vegg</p>
+      <p id="serve-hint" class="hidden">Snertu til að skjóta · dragðu til að færa spaðann</p>
+      <button id="btn-place" class="hidden" disabled>Setja hér</button>
+      <button id="btn-move" class="secondary small-btn hidden">Færa</button>
+      <button id="btn-exit" class="secondary small-btn">Hætta</button>
+      <div id="end" class="screen hidden">
+        <h2 id="end-title"></h2>
+        <p id="end-score"></p>
+        <button id="btn-again">Aftur</button>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
