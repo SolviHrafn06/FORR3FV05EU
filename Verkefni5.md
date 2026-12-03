@@ -1,5 +1,5 @@
 ## Verkefni 5 plan
-í verkefni 5 ætla ég að gera AR tölvuleik þar sem notandi getur beint síma sínum á hvaða vegg sem er og þá byrtist lítill 3D platformer leikur sem notandinn spilar svo á símanum sínum með touch controls.
+í verkefni 5 ætla ég að gera AR tölvuleik þar sem notandi getur beint síma sínum á hvaða vegg sem er og þá byrtist brick brake leikur sem notandinn spilar svo á símanum sínum með touch controls.
 
 
 ## Samþykki fyrir birtingu verkefnis á vef
