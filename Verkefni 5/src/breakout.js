@@ -6,6 +6,8 @@ export const BALL_R = 0.012;
 export const PADDLE = { w: 0.14, h: 0.02, y: -0.25 };
 export const COLS = 8;
 export const ROWS = 5;
+export const FRONT = 0;
+export const BACK = 1;
 export const BRICK = { w: 0.085, h: 0.03, gap: 0.01, top: 0.23 };
 
 const START_SPEED = 0.45; // m/s
@@ -24,12 +26,15 @@ export function createGame() {
         x: startX + c * (BRICK.w + BRICK.gap),
         y: BRICK.top - r * (BRICK.h + BRICK.gap),
         row: r,
+        layer: (r + c) % 2,
         hp: r === 0 ? 2 : 1, // top row takes two hits
         alive: true,
       });
     }
   }
-  const g = { bricks, paddleX: 0, ball: { x: 0, y: 0, vx: 0, vy: 0 }, speed: START_SPEED, state: 'serve', lives: 3, score: 0, events: [] };
+  const remaining = [0, 0];
+  for (const brick of bricks) remaining[brick.layer]++;
+  const g = { bricks, layer: FRONT, remaining, paddleX: 0, ball: { x: 0, y: 0, vx: 0, vy: 0 }, speed: START_SPEED, state: 'serve', lives: 3, score: 0, events: [] };
   resetBall(g);
   return g;
 }
@@ -41,6 +46,19 @@ function resetBall(g) {
 }
 
 const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+
+const BRICK_X = BRICK.w / 2 + BALL_R;
+const BRICK_Y = BRICK.h / 2 + BALL_R;
+
+export function switchLayer(g) {
+  if (g.state !== 'serve' && g.state !== 'play') return false;
+  const next = g.layer === FRONT ? BACK : FRONT;
+  // Don't place the ball inside a brick when it crosses the wall.
+  if (g.bricks.some((k) => k.alive && k.layer === next &&
+      Math.abs(g.ball.x - k.x) <= BRICK_X && Math.abs(g.ball.y - k.y) <= BRICK_Y)) return false;
+  g.layer = next;
+  return true;
+}
 
 // paddleTarget: x the player wants the paddle at; launch: serve the ball
 export function step(g, dt, paddleTarget, launch) {
@@ -90,15 +108,29 @@ function tick(g, h) {
   }
 
   for (const k of g.bricks) {
-    if (!k.alive) continue;
-    const ox = BRICK.w / 2 + BALL_R - Math.abs(b.x - k.x);
-    const oy = BRICK.h / 2 + BALL_R - Math.abs(b.y - k.y);
+    if (!k.alive || k.layer !== g.layer) continue;
+    const x = b.x - k.x;
+    const y = b.y - k.y;
+    const ox = BRICK_X - Math.abs(x);
+    const oy = BRICK_Y - Math.abs(y);
     if (ox <= 0 || oy <= 0) continue;
-    // Bounce off the side with the smaller overlap, and only if the ball is moving into it.
-    if (ox < oy) { if (Math.sign(b.x - k.x) !== Math.sign(b.vx)) b.vx = -b.vx; }
-    else if (Math.sign(b.y - k.y) !== Math.sign(b.vy)) b.vy = -b.vy;
+    // Reflect on a face the ball is moving into, then separate it from the brick.
+    const enteringX = x * b.vx < 0;
+    const enteringY = y * b.vy < 0;
+    if (!enteringX && !enteringY) continue;
+    if (enteringX && (!enteringY || ox < oy)) {
+      b.x = k.x + Math.sign(x) * (BRICK_X + 1e-7);
+      b.vx = -b.vx;
+    } else {
+      b.y = k.y + Math.sign(y) * (BRICK_Y + 1e-7);
+      b.vy = -b.vy;
+    }
     k.hp--;
-    if (k.hp <= 0) { k.alive = false; g.score += 10 * (ROWS - k.row); }
+    if (k.hp <= 0) {
+      k.alive = false;
+      g.remaining[k.layer]--;
+      g.score += 10 * (ROWS - k.row);
+    }
     g.speed = Math.min(g.speed * SPEEDUP, MAX_SPEED);
     const s = g.speed / Math.hypot(b.vx, b.vy);
     b.vx *= s; b.vy *= s;

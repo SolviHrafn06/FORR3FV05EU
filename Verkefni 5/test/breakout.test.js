@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, step, FIELD, BALL_R, PADDLE, COLS, ROWS } from '../src/breakout.js';
+import { createGame, step, FIELD, BALL_R, PADDLE, COLS, ROWS, BRICK, FRONT, BACK, switchLayer } from '../src/breakout.js';
 
 const run = (g, seconds, target = 0) => {
   for (let i = 0; i < seconds * 60; i++) step(g, 1 / 60, target, false);
@@ -17,8 +17,11 @@ test('ball waits on the paddle until launched, and follows it', () => {
 test('launched ball breaks a brick and scores', () => {
   const g = createGame();
   step(g, 1 / 60, 0, true);
-  run(g, 2);
-  assert.ok(g.bricks.some((b) => !b.alive || b.hp < (b.row === 0 ? 2 : 1)));
+  assert.equal(g.state, 'play');
+  const target = g.bricks.find((b) => b.layer === FRONT && b.row === ROWS - 1);
+  g.ball = { x: target.x, y: target.y - 0.05, vx: 0, vy: 0.45 };
+  step(g, 0.09, 0, false);
+  assert.equal(target.alive, false);
   assert.ok(g.score > 0);
   assert.equal(g.bricks.length, COLS * ROWS);
 });
@@ -65,4 +68,67 @@ test('clearing the last brick wins', () => {
   g.ball = { x: last.x, y: last.y - 0.05, vx: 0, vy: 0.45 };
   run(g, 0.5, last.x);
   assert.equal(g.state, 'won');
+});
+
+test('each side starts with 20 bricks and switching preserves the rally', () => {
+  const g = createGame();
+  assert.deepEqual(g.remaining, [20, 20]);
+  step(g, 1 / 60, 0, true);
+  const rally = { ...g.ball };
+  assert.equal(switchLayer(g), true);
+  assert.equal(g.layer, BACK);
+  assert.equal(g.state, 'play');
+  assert.deepEqual(g.ball, rally);
+  assert.equal(g.lives, 3);
+  assert.equal(switchLayer(g), true);
+  assert.equal(g.layer, FRONT);
+});
+
+test('the ball passes through inactive bricks, and cannot switch inside one', () => {
+  const g = createGame();
+  const brick = g.bricks.find((k) => k.layer === BACK && k.row === ROWS - 1);
+  g.state = 'play';
+  // Isolate the brick to test the inactive layer independently.
+  for (const k of g.bricks) k.alive = k === brick;
+  g.ball = { x: brick.x, y: brick.y - 0.04, vx: 0, vy: 0.45 };
+  step(g, 0.09, 0, false);
+  assert.equal(brick.hp, 1);
+  assert.equal(g.score, 0);
+  assert.equal(switchLayer(g), false);
+  assert.equal(g.layer, FRONT);
+  step(g, 0.09, 0, false);
+  assert.equal(switchLayer(g), true);
+  assert.equal(g.layer, BACK);
+  g.ball.vy = -0.45;
+  step(g, 0.09, 0, false);
+  assert.equal(brick.alive, false);
+  assert.equal(g.state, 'won');
+  assert.equal(switchLayer(g), false);
+});
+
+test('a corner bounce does not damage a two-hit brick twice', () => {
+  const g = createGame();
+  const brick = g.bricks[0];
+  for (const k of g.bricks) k.alive = k === brick;
+  g.state = 'play';
+  g.ball = {
+    x: brick.x - (BRICK.w / 2 + BALL_R) + 0.0003,
+    y: brick.y - (BRICK.h / 2 + BALL_R) - 0.0001,
+    vx: -0.02, vy: 0.45,
+  };
+  step(g, 1 / 60, 0, false);
+  assert.equal(brick.hp, 1);
+  assert.equal(g.events.filter((e) => e.type === 'brick').length, 1);
+});
+
+test('clearing the front does not win while the back has bricks', () => {
+  const g = createGame();
+  const lastFront = g.bricks.find((k) => k.layer === FRONT && k.row === ROWS - 1);
+  for (const k of g.bricks) if (k.layer === FRONT) k.alive = k === lastFront;
+  g.remaining[FRONT] = 1;
+  g.state = 'play';
+  g.ball = { x: lastFront.x, y: lastFront.y - 0.04, vx: 0, vy: 0.45 };
+  step(g, 0.09, 0, false);
+  assert.deepEqual(g.remaining, [0, 20]);
+  assert.equal(g.state, 'play');
 });

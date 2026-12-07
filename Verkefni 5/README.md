@@ -1,8 +1,19 @@
 # Kubbabrjótur AR
 
-Point your phone at a wall and a 3D breakout game appears on it. Drag anywhere on the screen to move the paddle, tap to serve, break all 40 bricks. The top row takes two hits. You have 3 lives.
+**Sölvi Hrafn Pétursson · FORR3FV05EU · Tækniskólinn**
 
-Graphics: rounded glossy bricks with clearcoat and environment reflections, soft shadows cast onto the real wall (a ShadowMaterial catcher), a glowing ball with a trail and its own light, particle bursts when bricks break, bricks popping in on placement and a paddle that squashes on each hit.
+Kubbabrjótur is a two-level AR game that plays on a real wall. First you break the bricks; then ledges pop out from the same surface and a small dinosaur climbs to the egg.
+
+## How to play
+
+| Level | On a phone | On a keyboard |
+|---|---|---|
+| **1. Kubbabrjótur** | Drag to move the paddle, tap to serve, and tap **Í gegnum vegginn** to swap layers. | **← / →** or **A / D** to move, **Space** to serve, **Q** to swap layers. |
+| **2. Risaeðlan** | Hold **← / →** to move and tap **Hoppa** with your other thumb. | **← / →** or **A / D** to move; **Space**, **↑**, or **W** to jump. |
+
+Clear 20 bricks on each side of the wall. Only the bright layer can be hit, and the top row takes two hits. You have three lives for Breakout. After the last brick, the climb starts automatically with no second scan. Jump up through the ledges and land on top of them. The flag halfway up is a checkpoint; falling returns you there rather than restarting Breakout. Reach the golden egg to finish both levels.
+
+Graphics: rounded glossy bricks with clearcoat and environment reflections, soft shadows cast onto the real wall (a ShadowMaterial catcher), a glowing ball with a trail and its own light, particle bursts when bricks break, bricks popping in on placement and a paddle that squashes on each hit. Level 2 adds raised mossy ledges, an animated low-poly dinosaur, a checkpoint flag, and a floating egg. The 3D pieces are made in code.
 
 Built with Three.js + WebXR (hit-test, dom-overlay). On iPhone it runs inside **Variant Launch** (an App Clip that adds WebXR to iOS). Android Chrome runs it natively.
 
@@ -17,15 +28,18 @@ Built with Three.js + WebXR (hit-test, dom-overlay). On iPhone it runs inside **
 | `src/breakout.js` | Game rules and ball physics (no three.js, testable) |
 | `src/scene.js` | 3D graphics, animations and particles |
 | `src/controls.js` | Drag to move the paddle, tap to serve, keyboard |
-| `test/breakout.test.js` | Rule tests (`npm test`) |
+| `src/platformer.js` | Ledge layout, jump physics, checkpoint, and goal |
+| `src/platform-scene.js` | Ledge reveal, dinosaur model and animation, and egg |
+| `src/platform-controls.js` | Keyboard and two-thumb touch controls |
+| `test/` | Breakout, climb, wall detection and Launch URL tests (`npm test`) |
 
 ## Run on your computer (no AR)
 
 ```
-npm install
+npm ci
 npm run dev
 ```
-Open http://localhost:5173 and press "Prófa án AR". Arrow keys/A–D + space work too.
+Open http://localhost:5173 and press **Prófa án AR**. Both levels work in this mode; only the camera and wall detection are skipped.
 
 ## Testing on iPhone through the VS Code tunnel
 
@@ -36,6 +50,12 @@ Open http://localhost:5173 and press "Prófa án AR". Arrow keys/A–D + space w
 
 ## How placement works
 
-Point the camera at a flat, well-lit wall about 2-5 metres away. Hold steady for a moment and the board emerges automatically. Ground, tables, steeply angled surfaces, out-of-range hits, and unstable tracking do not start the game. Tap **Færa** to scan another wall. **Prófa án AR** still opens desktop preview.
+Point the camera at a flat, well-lit wall about 2-5 metres away. Hold steady for a moment and the board emerges automatically. Ground, tables, steeply angled surfaces, out-of-range hits, and unstable tracking do not start the game. Tap **Færa** to scan another wall without restarting the current level. **Prófa án AR** still opens desktop preview.
 
 The game uses plane hit-tests, gravity alignment, and a hold-steady check rather than image recognition. A vertical plane can also be a door or another upright flat surface. The phone must actually report a vertical plane; blank glossy walls are harder to track. Try a wall with some detail, and move the phone gently to help tracking before holding steady.
+
+## Libraries and testing
+
+- [Three.js](https://threejs.org/) for 3D rendering, [WebXR](https://www.w3.org/TR/webxr/) for wall placement, and [Variant Launch](https://launch.variant3d.com/) for the iPhone handoff.
+- [node-qrcode](https://github.com/soldair/node-qrcode) draws the Launch QR. [Vite](https://vite.dev/) builds the app.
+- Run `npm test` to check the rules. The climb test plays all seven jumps and checks the checkpoint. Both levels can be tried in desktop preview; test wall tracking separately on a phone.

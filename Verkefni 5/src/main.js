@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { createGame, step } from './breakout.js';
+import { BACK, createGame, step, switchLayer } from './breakout.js';
 import { buildScene } from './scene.js';
+import { createClimbControls } from './platform-controls.js';
+import { buildClimbScene } from './platform-scene.js';
+import { createClimb, GOAL, stepClimb } from './platformer.js';
 import { createControls } from './controls.js';
 import { checkWall, createWallLock } from './wall-placement.js';
 import { getLaunchLink, launchTarget } from './launch-link.js';
@@ -27,15 +30,18 @@ scene.environmentIntensity = 0.45;
 scene.add(new THREE.HemisphereLight(0xffffff, 0x556677, 0.6));
 
 const view = buildScene();
-view.root.visible = false;
-scene.add(view.root);
+const climbView = buildClimbScene();
+const wall = new THREE.Group();
+wall.visible = false;
+wall.add(view.root, climbView.root);
+scene.add(wall);
 
 // Wall backdrop, only drawn in desktop preview (in AR the real wall is there).
 const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.3), new THREE.MeshStandardMaterial({ color: 0xe6e1d8, roughness: 0.9 }));
-backdrop.position.set(0, 0, -0.001);
+backdrop.position.set(0, 0, -0.2);
 backdrop.receiveShadow = true;
 backdrop.visible = false;
-view.root.add(backdrop);
+wall.add(backdrop);
 
 // Reticle lies in the hit pose's XZ plane (the pose's Y axis is the surface normal).
 const reticle = new THREE.Group();
@@ -54,6 +60,10 @@ const wallLock = createWallLock();
 const AR_BOARD_SCALE = 1.7;
 const REVEAL_TIME = 0.8;
 let revealElapsed = REVEAL_TIME;
+const CLIMB_REVEAL = 1.12;
+let level = 1, climb = null, climbIntro = 0, nextLevelTimer = 0;
+const climbControls = createClimbControls($('climb-left'), $('climb-right'), $('climb-jump'),
+  () => placed && level === 2 && revealElapsed >= REVEAL_TIME && climbIntro >= CLIMB_REVEAL && !climb.won);
 
 // --- start screen: decide between native WebXR, Variant Launch (iPhone) and preview ---
 const arBtn = $('btn-ar');
@@ -88,7 +98,11 @@ $('btn-preview').onclick = startPreview;
 $('btn-exit').onclick = () => (mode === 'ar' ? renderer.xr.getSession()?.end() : exitGame());
 $('btn-again').onclick = newGame;
 $('btn-move').onclick = scanWall;
-for (const id of ['btn-move', 'btn-exit', 'btn-again']) {
+$('btn-phase').onclick = changeLayer;
+addEventListener('keydown', (e) => {
+  if (e.code === 'KeyQ' && !e.repeat) changeLayer();
+});
+for (const id of ['btn-move', 'btn-exit', 'btn-again', 'btn-phase']) {
   $(id).addEventListener('beforexrselect', (e) => e.preventDefault());
 }
 
@@ -125,24 +139,25 @@ function startPreview() {
   mode = 'preview';
   scene.background = new THREE.Color(0x15171c);
   backdrop.visible = true;
-  view.root.position.set(0, 0, 0);
-  view.root.quaternion.identity();
-  view.root.scale.setScalar(1);
+  wall.position.set(0, 0, 0);
+  wall.quaternion.identity();
+  wall.scale.setScalar(1);
   revealElapsed = REVEAL_TIME;
-  fitPreviewCamera();
   enterGame();
   placed = true;
-  view.root.visible = true;
+  wall.visible = true;
   setPlacingUI(false);
   $('hint').textContent = '';
 }
 
-// Back the camera off until the 1.4 m wide level fits, so portrait phones see all of it.
+// Keep the game board clear of the controls in narrow and short previews.
 function fitPreviewCamera() {
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-  const dist = Math.max(0.9, 0.5 / (t * camera.aspect));
-  camera.position.set(0, -0.12, dist);
-  camera.lookAt(0, 0, 0);
+  const climbMode = level === 2;
+  const dist = Math.max(climbMode ? 1.55 : 1.17, (climbMode ? 0.60 : 0.5) / (t * camera.aspect));
+  const targetY = climbMode ? 0.065 : 0;
+  camera.position.set(0, targetY, dist);
+  camera.lookAt(0, targetY, 0);
 }
 
 function enterGame() {
@@ -152,10 +167,53 @@ function enterGame() {
 }
 
 function newGame() {
+  level = 1;
+  climb = null;
+  climbIntro = nextLevelTimer = 0;
   game = createGame();
   controls.reset();
+  climbControls.reset();
+  view.root.visible = true;
+  climbView.root.visible = false;
   view.intro(game);
   show($('end'), false);
+  $('btn-again').textContent = 'Aftur';
+  updatePhaseHUD();
+  setPlacingUI(!placed);
+  if (mode === 'preview') fitPreviewCamera();
+}
+
+function beginClimb() {
+  level = 2;
+  climb = createClimb();
+  climbIntro = 0;
+  controls.reset();
+  climbControls.reset();
+  view.root.visible = false;
+  climbView.root.visible = true;
+  climbView.setPreview(mode === 'preview');
+  setPlacingUI(false);
+  if (mode === 'preview') fitPreviewCamera();
+}
+
+function updateClimb(dt, time) {
+  const wasReady = climbIntro >= CLIMB_REVEAL;
+  climbIntro = Math.min(CLIMB_REVEAL, climbIntro + dt);
+  if (!wasReady && climbIntro >= CLIMB_REVEAL) setPlacingUI(false);
+  if (wasReady && !climb.won) {
+    const { dir, jump } = climbControls.read();
+    stepClimb(climb, dt, dir, jump);
+  }
+  climbView.update(climb, climbIntro / CLIMB_REVEAL, time);
+  const progress = 'Stallar: ' + climb.highest + ' / ' + GOAL;
+  if ($('climb-progress').textContent !== progress) $('climb-progress').textContent = progress;
+  if (climb.won && $('end').classList.contains('hidden')) {
+    $('end-title').textContent = 'Eggið er fundið!';
+    $('end-score').textContent = 'Bæði borðin kláruð · ' + game.score + ' stig';
+    $('btn-again').textContent = 'Spila aftur';
+    show($('climb-controls'), false);
+    show($('end'), true);
+  }
 }
 
 function exitGame() {
@@ -164,7 +222,8 @@ function exitGame() {
   wallLock.reset();
   placed = false;
   mode = null;
-  view.root.visible = false;
+  climbControls.reset();
+  wall.visible = false;
   reticle.visible = false;
   backdrop.visible = false;
   scene.background = null;
@@ -174,10 +233,16 @@ function exitGame() {
 }
 
 function setPlacingUI(placing) {
-  show($('pad'), !placing);
+  const breakout = !placing && level === 1;
+  const platformer = !placing && level === 2;
+  show($('pad'), breakout);
+  show($('phase-ui'), breakout);
+  show($('hud'), breakout);
+  show($('climb-hud'), platformer);
+  show($('climb-controls'), platformer && climbIntro >= CLIMB_REVEAL && !climb?.won);
   show($('btn-move'), !placing && mode === 'ar');
   show($('hint'), placing);
-  if (placing) show($('serve-hint'), false);
+  if (!breakout) show($('serve-hint'), false);
 }
 
 const _m = new THREE.Matrix4();
@@ -188,7 +253,8 @@ const _viewerPosition = new THREE.Vector3();
 
 function scanWall() {
   placed = false;
-  view.root.visible = false;
+  wall.visible = false;
+  climbControls.reset();
   reticle.visible = false;
   wallLock.reset();
   show($('end'), false);
@@ -200,14 +266,13 @@ function revealWallGame({ position, normal }) {
   // Stay flush with the surface but keep the board upright relative to gravity.
   const x = new THREE.Vector3().crossVectors(UP, normal).normalize();
   const y = new THREE.Vector3().crossVectors(normal, x);
-  view.root.quaternion.setFromRotationMatrix(_m.makeBasis(x, y, normal));
-  view.root.position.copy(position).addScaledVector(normal, 0.004);
-  view.root.scale.set(AR_BOARD_SCALE, AR_BOARD_SCALE, 0.04);
-  view.root.visible = true;
+  wall.quaternion.setFromRotationMatrix(_m.makeBasis(x, y, normal));
+  wall.position.copy(position).addScaledVector(normal, 0.004);
+  wall.scale.set(AR_BOARD_SCALE, AR_BOARD_SCALE, 0.04);
+  wall.visible = true;
   reticle.visible = false;
   revealElapsed = 0;
   placed = true;
-  newGame();
   show($('hint'), false);
 }
 
@@ -247,30 +312,65 @@ renderer.setAnimationLoop((t, frame) => {
     if (revealElapsed < REVEAL_TIME) {
       revealElapsed = Math.min(REVEAL_TIME, revealElapsed + Math.min(dt, 0.1));
       const progress = 1 - (1 - revealElapsed / REVEAL_TIME) ** 3;
-      view.root.scale.z = THREE.MathUtils.lerp(0.04, AR_BOARD_SCALE, progress);
+      wall.scale.z = THREE.MathUtils.lerp(0.04, AR_BOARD_SCALE, progress);
       if (revealElapsed === REVEAL_TIME) setPlacingUI(false);
+      if (level === 1) view.update(game, Math.min(dt, 0.1), t / 1000);
+    } else if (level === 2) {
+      updateClimb(Math.min(dt, 0.08), t / 1000);
     } else {
       const { target, launch } = controls.read(dt);
       step(game, dt, target, launch);
-      updateHUD();
+      if (pendingSwitch > 0 && switchLayer(game)) updatePhaseHUD();
+      updateHUD(dt);
+      view.update(game, Math.min(dt, 0.1), t / 1000);
+      if (game.state === 'won') {
+        nextLevelTimer += Math.min(dt, 0.1);
+        if (nextLevelTimer >= 0.62) beginClimb();
+      }
     }
-    view.update(game, Math.min(dt, 0.1), t / 1000);
   }
 
   renderer.render(scene, camera);
 });
 
 let shown = {};
-function updateHUD() {
+function changeLayer() {
+  if (!placed || level !== 1 || revealElapsed < REVEAL_TIME) return;
+  if (switchLayer(game)) updatePhaseHUD();
+  else if (game.state === 'play') {
+    $('phase-current').textContent = 'Skiptir um leið og boltinn er laus.';
+    shown.layer = null;
+    pendingSwitch = 0.7;
+  }
+}
+
+let pendingSwitch = 0;
+function updatePhaseHUD() {
+  const back = game.layer === BACK;
+  $('phase-ui').classList.toggle('back', back);
+  $('phase-current').textContent = back ? 'Bak við vegginn' : 'Fyrir framan vegginn';
+  $('phase-counts').textContent = 'Fyrir framan: ' + game.remaining[0] + ' · Bak við: ' + game.remaining[1];
+  $('btn-phase').textContent = back ? 'Til baka' : 'Í gegnum vegginn';
+  $('btn-phase').disabled = game.state === 'won' || game.state === 'lost';
+  shown.layer = game.layer;
+  shown.front = game.remaining[0];
+  shown.back = game.remaining[1];
+  pendingSwitch = 0;
+}
+function updateHUD(dt) {
+  pendingSwitch = Math.max(0, pendingSwitch - dt);
+  if (!pendingSwitch && (shown.layer !== game.layer || shown.front !== game.remaining[0] ||
+      shown.back !== game.remaining[1])) updatePhaseHUD();
   if (shown.score !== game.score) $('score').textContent = shown.score = game.score;
   if (shown.lives !== game.lives) {
     shown.lives = game.lives;
     $('lives').innerHTML = [0, 1, 2].map((i) => `<i class="${i < game.lives ? '' : 'gone'}"></i>`).join('');
   }
   show($('serve-hint'), game.state === 'serve');
-  const over = game.state === 'won' || game.state === 'lost';
-  if (over && $('end').classList.contains('hidden')) {
-    $('end-title').textContent = game.state === 'won' ? 'Allir kubbar brotnir!' : 'Leik lokið';
+  if (game.state === 'won') $('btn-phase').disabled = true;
+  if (game.state === 'lost' && $('end').classList.contains('hidden')) {
+    updatePhaseHUD();
+    $('end-title').textContent = 'Leik lokið';
     $('end-score').textContent = `Stig: ${game.score}`;
     show($('end'), true);
   }

@@ -65,10 +65,49 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 #lives i { width: 12px; height: 12px; border-radius: 50%; background: #ff5d73; box-shadow: 0 0 8px #ff5d73; transition: transform .3s, opacity .3s; }
 #lives i.gone { opacity: .2; transform: scale(.6); box-shadow: none; }
 #serve-hint {
-  position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 36px); margin: 0;
+  position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 119px); margin: 0;
   text-align: center; font-size: 16px; text-shadow: 0 1px 4px #000; pointer-events: none;
   animation: breathe 2.2s ease-in-out infinite;
 }
+#phase-ui {
+  --layer-accent: #9bf2ff;
+  position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 9px);
+  transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px);
+  padding: 7px 10px; border-radius: 14px; background: rgba(18, 21, 30, .92);
+  display: grid; justify-items: center; gap: 4px;
+  text-align: center; font-size: 13px; color: #f2f2fa; pointer-events: none;
+}
+#phase-ui.back { --layer-accent: #ddc6ff; }
+#phase-current { font-weight: 700; color: var(--layer-accent); }
+#phase-counts { font-variant-numeric: tabular-nums; }
+#btn-phase {
+  min-width: 148px; min-height: 44px; padding: 6px 14px;
+  font-size: 15px; color: #171523; background: var(--layer-accent);
+}
+@media (orientation: landscape) and (min-width: 550px) {
+  #phase-ui { left: auto; right: calc(env(safe-area-inset-right) + 10px); transform: none; }
+  #serve-hint { bottom: calc(env(safe-area-inset-bottom) + 16px); }
+}
+#climb-hud {
+  position: absolute; top: calc(env(safe-area-inset-top) + 12px); left: 50%;
+  transform: translateX(-50%); display: grid; gap: 2px; text-align: center;
+  background: rgba(20, 35, 29, .93); color: #f1ffda; padding: 7px 9px;
+  white-space: nowrap; border-radius: 10px; font-size: 13px;
+}
+#climb-progress { color: #d9eac9; font-size: 12px; }
+#climb-controls {
+  position: absolute; left: calc(env(safe-area-inset-left) + 14px);
+  right: calc(env(safe-area-inset-right) + 14px);
+  bottom: calc(env(safe-area-inset-bottom) + 15px);
+  display: flex; justify-content: space-between; align-items: center; pointer-events: none;
+}
+.climb-directions { display: flex; gap: 8px; }
+#climb-controls button {
+  touch-action: none; min-width: 53px; min-height: 53px; padding: 8px 13px;
+  border: 1px solid #8fc68a; background: #203b30; color: #efffdc;
+}
+#climb-controls #climb-jump { background: #f7d284; color: #2d2516; border-color: #e9b957; }
+#climb-controls button:active { transform: translateY(2px); }
 @keyframes breathe { 50% { opacity: .45; } }
 #end { background: rgba(21, 23, 28, .72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: fade-in .35s ease-out; }
 #end h2 { margin: 0; font-size: 34px; }
