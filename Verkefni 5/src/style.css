@@ -20,7 +20,16 @@ canvas { display: block; }
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 14px; padding: 24px; text-align: center;
 }
-#start { background: #15171c; }
+#start {
+  background: #15171c;
+  justify-content: safe center;
+  overflow: auto;
+  touch-action: pan-y;
+}
+#launch-qr { display: grid; justify-items: center; gap: 8px; }
+#launch-code { width: min(236px, 62vw, 33dvh); height: auto; background: #fff; border-radius: 8px; }
+#launch-link { color: #ffcc33; }
+#launch-qr-note:empty, #start-msg:empty { display: none; }
 /* In AR the camera image is drawn behind the page (Launch on iPhone), so nothing may cover it. */
 html.ar, html.ar body { background: transparent; }
 #start h1 { margin: 0; font-size: 40px; }
@@ -43,10 +52,9 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   text-shadow: 0 1px 4px #000;
 }
 #hint {
-  position: absolute; top: 40%; left: 0; right: 0; margin: 0;
+  position: absolute; top: 32%; left: 20px; right: 20px; margin: 0;
   text-align: center; font-size: 18px; text-shadow: 0 1px 4px #000;
 }
-#btn-place { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 40px); transform: translateX(-50%); }
 .small-btn { position: absolute; top: calc(env(safe-area-inset-top) + 10px); min-width: 0; padding: 8px 14px; font-size: 15px; }
 #btn-exit { right: 12px; }
 #btn-move { left: 12px; }

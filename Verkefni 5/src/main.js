@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { createGame, step, FIELD } from './breakout.js';
+import { createGame, step } from './breakout.js';
 import { buildScene } from './scene.js';
 import { createControls } from './controls.js';
+import { checkWall, createWallLock } from './wall-placement.js';
+import { getLaunchLink, launchTarget } from './launch-link.js';
 
 const $ = (id) => document.getElementById(id);
 const show = (el, on) => el.classList.toggle('hidden', !on);
@@ -48,62 +50,75 @@ let game = createGame();
 let mode = null;          // 'ar' | 'preview'
 let placed = false;
 let hitSource = null;
-let lastHit = null;       // { position, normal }
+const wallLock = createWallLock();
+const AR_BOARD_SCALE = 1.7;
+const REVEAL_TIME = 0.8;
+let revealElapsed = REVEAL_TIME;
 
 // --- start screen: decide between native WebXR, Variant Launch (iPhone) and preview ---
 const arBtn = $('btn-ar');
 const startMsg = $('start-msg');
-(async () => {
-  const launch = await window.launchInfo;
+async function configureAR(launch) {
   const supported = await navigator.xr?.isSessionSupported('immersive-ar').catch(() => false);
   if (supported) {
     arBtn.textContent = 'Byrja AR';
     arBtn.disabled = false;
     arBtn.onclick = startAR;
-  } else if (launch?.launchRequired && window.VLaunch) {
-    arBtn.textContent = 'Opna í AR';
-    arBtn.disabled = false;
-    arBtn.onclick = () => window.VLaunch.launch(location.href);
-    startMsg.textContent = launch.platform === 'ios' ? 'Opnast í Launch AR (App Clip) á iPhone.' : '';
+  } else if (launch?.launchRequired) {
+    const target = launchTarget(location.href, import.meta.env.VITE_AR_TEST_URL);
+    const url = getLaunchLink(target, window.VLaunch, import.meta.env.VITE_LAUNCH_CODE_URL, launch, location.href);
+    arBtn.textContent = url ? 'Opna í Launch AR' : 'AR ekki í boði';
+    arBtn.disabled = !url;
+    if (url) arBtn.onclick = () => {
+      if (import.meta.env.VITE_LAUNCH_CODE_URL || !window.VLaunch?.launch) location.assign(url);
+      else window.VLaunch.launch(target);
+    };
+    else startMsg.textContent = 'Launch-hlekkur fannst ekki.';
   } else {
     arBtn.textContent = 'AR ekki í boði';
     startMsg.textContent = launch === null
       ? 'Launch SDK hlóðst ekki (vantar VITE_LAUNCH_KEY?). Prófaðu forskoðun.'
-      : 'Þessi vafri styður ekki AR.';
+      : 'Notaðu iPhone til að skanna kóðann eða prófaðu án AR.';
   }
-})();
+}
+window.addEventListener('vlaunch-initialized', (event) => configureAR(event.detail), { once: true });
+window.launchInfo.then(configureAR);
 
 $('btn-preview').onclick = startPreview;
 $('btn-exit').onclick = () => (mode === 'ar' ? renderer.xr.getSession()?.end() : exitGame());
 $('btn-again').onclick = newGame;
-$('btn-move').onclick = () => { placed = false; view.root.visible = false; setPlacingUI(true); };
-$('btn-place').onclick = place;
-for (const id of ['btn-place', 'btn-move', 'btn-exit', 'btn-again']) {
+$('btn-move').onclick = scanWall;
+for (const id of ['btn-move', 'btn-exit', 'btn-again']) {
   $(id).addEventListener('beforexrselect', (e) => e.preventDefault());
 }
 
 async function startAR() {
   let session;
+  arBtn.disabled = true;
+  $('btn-preview').disabled = true;
+  startMsg.textContent = '';
   try {
     session = await navigator.xr.requestSession('immersive-ar', {
-      requiredFeatures: ['local', 'hit-test'],
-      optionalFeatures: ['dom-overlay'],
+      requiredFeatures: ['local', 'hit-test', 'dom-overlay'],
       domOverlay: { root: $('overlay') },
     });
+    session.addEventListener('end', exitGame, { once: true });
+    renderer.xr.setReferenceSpaceType('local');
+    await renderer.xr.setSession(session);
+    const viewerSpace = await session.requestReferenceSpace('viewer');
+    hitSource = await session.requestHitTestSource({ space: viewerSpace, entityTypes: ['plane'] });
+    mode = 'ar';
+    document.documentElement.classList.add('ar');
+    enterGame();
+    scanWall();
   } catch (err) {
+    if (session) await session.end().catch(() => {});
+    exitGame();
     startMsg.textContent = `Gat ekki ræst AR: ${err.message}`;
-    return;
+  } finally {
+    arBtn.disabled = false;
+    $('btn-preview').disabled = false;
   }
-  mode = 'ar';
-  renderer.xr.setReferenceSpaceType('local');
-  await renderer.xr.setSession(session);
-  const viewerSpace = await session.requestReferenceSpace('viewer');
-  hitSource = await session.requestHitTestSource({ space: viewerSpace });
-  session.addEventListener('select', () => { if (!placed) place(); });
-  session.addEventListener('end', exitGame);
-  document.documentElement.classList.add('ar');
-  enterGame();
-  setPlacingUI(true);
 }
 
 function startPreview() {
@@ -112,6 +127,8 @@ function startPreview() {
   backdrop.visible = true;
   view.root.position.set(0, 0, 0);
   view.root.quaternion.identity();
+  view.root.scale.setScalar(1);
+  revealElapsed = REVEAL_TIME;
   fitPreviewCamera();
   enterGame();
   placed = true;
@@ -144,6 +161,7 @@ function newGame() {
 function exitGame() {
   hitSource?.cancel?.();
   hitSource = null;
+  wallLock.reset();
   placed = false;
   mode = null;
   view.root.visible = false;
@@ -156,7 +174,6 @@ function exitGame() {
 }
 
 function setPlacingUI(placing) {
-  show($('btn-place'), placing);
   show($('pad'), !placing);
   show($('btn-move'), !placing && mode === 'ar');
   show($('hint'), placing);
@@ -164,29 +181,42 @@ function setPlacingUI(placing) {
 }
 
 const _m = new THREE.Matrix4();
-const _camPos = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
-const GROUND_OFFSET = FIELD.halfH + 0.03; // field bottom → floor/table surface
+const _hitPosition = new THREE.Vector3();
+const _hitNormal = new THREE.Vector3();
+const _viewerPosition = new THREE.Vector3();
 
-function place() {
-  if (!lastHit) return;
-  const { position, normal } = lastHit;
-  const onWall = Math.abs(normal.y) < 0.5;
-  camera.getWorldPosition(_camPos);
-  // Level faces out of the wall; on a floor/table it stands upright facing the player instead.
-  const z = onWall ? normal.clone() : _camPos.clone().sub(position);
-  z.y = 0;
-  z.normalize();
-  if (onWall && z.dot(_camPos.clone().sub(position)) < 0) z.negate();
-  const x = new THREE.Vector3().crossVectors(UP, z);
-  view.root.quaternion.setFromRotationMatrix(_m.makeBasis(x, UP, z));
-  view.root.position.copy(position);
-  if (!onWall) view.root.position.y += GROUND_OFFSET;
+function scanWall() {
+  placed = false;
+  view.root.visible = false;
+  reticle.visible = false;
+  wallLock.reset();
+  show($('end'), false);
+  $('hint').textContent = 'Beindu símanum að vegg í 2–5 m fjarlægð.';
+  setPlacingUI(true);
+}
+
+function revealWallGame({ position, normal }) {
+  // Stay flush with the surface but keep the board upright relative to gravity.
+  const x = new THREE.Vector3().crossVectors(UP, normal).normalize();
+  const y = new THREE.Vector3().crossVectors(normal, x);
+  view.root.quaternion.setFromRotationMatrix(_m.makeBasis(x, y, normal));
+  view.root.position.copy(position).addScaledVector(normal, 0.004);
+  view.root.scale.set(AR_BOARD_SCALE, AR_BOARD_SCALE, 0.04);
   view.root.visible = true;
   reticle.visible = false;
+  revealElapsed = 0;
   placed = true;
   newGame();
-  setPlacingUI(false);
+  show($('hint'), false);
+}
+
+function wallHint(hit) {
+  if (hit.status === 'wall') return 'Haltu símanum kyrrum.';
+  if (hit.status === 'not-wall') return 'Beindu símanum að vegg, ekki gólfi eða borði.';
+  if (hit.status === 'too-close') return 'Þú ert of nálægt. Prófaðu úr 2–5 m fjarlægð.';
+  if (hit.status === 'too-far') return 'Veggurinn er of langt í burtu. Prófaðu úr 2–5 m fjarlægð.';
+  return 'Beindu símanum hægt að vegg í 2–5 m fjarlægð.';
 }
 
 // --- loop ---
@@ -195,28 +225,36 @@ renderer.setAnimationLoop((t, frame) => {
   const dt = clock.getDelta();
 
   if (frame && hitSource && !placed) {
-    const hits = frame.getHitTestResults(hitSource);
-    const pose = hits[0]?.getPose(renderer.xr.getReferenceSpace());
-    reticle.visible = !!pose;
-    $('btn-place').disabled = !pose;
-    if (pose) {
+    const space = renderer.xr.getReferenceSpace();
+    const pose = frame.getHitTestResults(hitSource)[0]?.getPose(space);
+    const viewer = frame.getViewerPose(space);
+    let hit = { status: 'searching' };
+    if (pose && viewer) {
       reticle.matrix.fromArray(pose.transform.matrix);
-      const normal = new THREE.Vector3().setFromMatrixColumn(reticle.matrix, 1);
-      const onWall = Math.abs(normal.y) < 0.5;
-      lastHit = { position: new THREE.Vector3().setFromMatrixPosition(reticle.matrix), normal };
-      ringMat.color.set(onWall ? 0x4ade80 : 0xfacc15);
-      $('hint').textContent = onWall ? 'Veggur fundinn — ýttu á „Setja hér“' : 'Þetta er gólf/borð — beindu að vegg (eða settu hér)';
-    } else {
-      lastHit = null;
-      $('hint').textContent = 'Beindu símanum hægt að vegg';
+      reticle.matrixWorldNeedsUpdate = true;
+      _hitPosition.setFromMatrixPosition(reticle.matrix);
+      _hitNormal.setFromMatrixColumn(reticle.matrix, 1);
+      _viewerPosition.copy(viewer.transform.position);
+      hit = checkWall(_hitPosition, _hitNormal, _viewerPosition);
     }
+    reticle.visible = hit.status === 'wall';
+    const hint = wallHint(hit);
+    if ($('hint').textContent !== hint) $('hint').textContent = hint;
+    if (wallLock.update(hit, t)) revealWallGame(hit);
   }
 
   if (placed) {
-    const { target, launch } = controls.read(dt);
-    step(game, dt, target, launch);
+    if (revealElapsed < REVEAL_TIME) {
+      revealElapsed = Math.min(REVEAL_TIME, revealElapsed + Math.min(dt, 0.1));
+      const progress = 1 - (1 - revealElapsed / REVEAL_TIME) ** 3;
+      view.root.scale.z = THREE.MathUtils.lerp(0.04, AR_BOARD_SCALE, progress);
+      if (revealElapsed === REVEAL_TIME) setPlacingUI(false);
+    } else {
+      const { target, launch } = controls.read(dt);
+      step(game, dt, target, launch);
+      updateHUD();
+    }
     view.update(game, Math.min(dt, 0.1), t / 1000);
-    updateHUD();
   }
 
   renderer.render(scene, camera);
