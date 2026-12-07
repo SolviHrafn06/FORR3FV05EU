@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { BACK, createGame, step, switchLayer } from './breakout.js';
+import { BACK, createGame, step } from './breakout.js';
+import { createLayerTimer } from './layer-timer.js';
 import { buildScene } from './scene.js';
 import { createClimbControls } from './platform-controls.js';
 import { buildClimbScene } from './platform-scene.js';
@@ -53,6 +54,7 @@ scene.add(reticle);
 
 const controls = createControls($('pad'));
 let game = createGame();
+const layerTimer = createLayerTimer();
 let mode = null;          // 'ar' | 'preview'
 let placed = false;
 let hitSource = null;
@@ -98,11 +100,7 @@ $('btn-preview').onclick = startPreview;
 $('btn-exit').onclick = () => (mode === 'ar' ? renderer.xr.getSession()?.end() : exitGame());
 $('btn-again').onclick = newGame;
 $('btn-move').onclick = scanWall;
-$('btn-phase').onclick = changeLayer;
-addEventListener('keydown', (e) => {
-  if (e.code === 'KeyQ' && !e.repeat) changeLayer();
-});
-for (const id of ['btn-move', 'btn-exit', 'btn-again', 'btn-phase']) {
+for (const id of ['btn-move', 'btn-exit', 'btn-again']) {
   $(id).addEventListener('beforexrselect', (e) => e.preventDefault());
 }
 
@@ -171,6 +169,7 @@ function newGame() {
   climb = null;
   climbIntro = nextLevelTimer = 0;
   game = createGame();
+  layerTimer.reset();
   controls.reset();
   climbControls.reset();
   view.root.visible = true;
@@ -179,6 +178,7 @@ function newGame() {
   show($('end'), false);
   $('btn-again').textContent = 'Aftur';
   updatePhaseHUD();
+  updateFlipCue('idle');
   setPlacingUI(!placed);
   if (mode === 'preview') fitPreviewCamera();
 }
@@ -320,8 +320,7 @@ renderer.setAnimationLoop((t, frame) => {
     } else {
       const { target, launch } = controls.read(dt);
       step(game, dt, target, launch);
-      if (pendingSwitch > 0 && switchLayer(game)) updatePhaseHUD();
-      updateHUD(dt);
+      updateHUD(layerTimer.advance(game, Math.min(dt, 0.1)));
       view.update(game, Math.min(dt, 0.1), t / 1000);
       if (game.state === 'won') {
         nextLevelTimer += Math.min(dt, 0.1);
@@ -334,40 +333,33 @@ renderer.setAnimationLoop((t, frame) => {
 });
 
 let shown = {};
-function changeLayer() {
-  if (!placed || level !== 1 || revealElapsed < REVEAL_TIME) return;
-  if (switchLayer(game)) updatePhaseHUD();
-  else if (game.state === 'play') {
-    $('phase-current').textContent = 'Skiptir um leið og boltinn er laus.';
-    shown.layer = null;
-    pendingSwitch = 0.7;
-  }
-}
-
-let pendingSwitch = 0;
 function updatePhaseHUD() {
   const back = game.layer === BACK;
   $('phase-ui').classList.toggle('back', back);
   $('phase-current').textContent = back ? 'Bak við vegginn' : 'Fyrir framan vegginn';
   $('phase-counts').textContent = 'Fyrir framan: ' + game.remaining[0] + ' · Bak við: ' + game.remaining[1];
-  $('btn-phase').textContent = back ? 'Til baka' : 'Í gegnum vegginn';
-  $('btn-phase').disabled = game.state === 'won' || game.state === 'lost';
   shown.layer = game.layer;
   shown.front = game.remaining[0];
   shown.back = game.remaining[1];
-  pendingSwitch = 0;
 }
-function updateHUD(dt) {
-  pendingSwitch = Math.max(0, pendingSwitch - dt);
-  if (!pendingSwitch && (shown.layer !== game.layer || shown.front !== game.remaining[0] ||
-      shown.back !== game.remaining[1])) updatePhaseHUD();
+function updateFlipCue(state) {
+  if (shown.cue === state) return;
+  shown.cue = state;
+  $('phase-ui').classList.toggle('warning', state === 'warning');
+  $('flip-cue').textContent = state === 'warning' ? 'Skiptir bráðum…'
+    : state === 'last-side' ? 'Síðustu kubbarnir eru hér' : 'Skiptir sjálfkrafa';
+}
+
+function updateHUD(cue) {
+  if (shown.layer !== game.layer || shown.front !== game.remaining[0] ||
+      shown.back !== game.remaining[1]) updatePhaseHUD();
+  updateFlipCue(cue);
   if (shown.score !== game.score) $('score').textContent = shown.score = game.score;
   if (shown.lives !== game.lives) {
     shown.lives = game.lives;
     $('lives').innerHTML = [0, 1, 2].map((i) => `<i class="${i < game.lives ? '' : 'gone'}"></i>`).join('');
   }
   show($('serve-hint'), game.state === 'serve');
-  if (game.state === 'won') $('btn-phase').disabled = true;
   if (game.state === 'lost' && $('end').classList.contains('hidden')) {
     updatePhaseHUD();
     $('end-title').textContent = 'Leik lokið';

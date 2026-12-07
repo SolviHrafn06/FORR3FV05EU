@@ -8,10 +8,10 @@ Kubbabrjótur is a two-level AR game that plays on a real wall. First you break 
 
 | Level | On a phone | On a keyboard |
 |---|---|---|
-| **1. Kubbabrjótur** | Drag to move the paddle, tap to serve, and tap **Í gegnum vegginn** to swap layers. | **← / →** or **A / D** to move, **Space** to serve, **Q** to swap layers. |
+| **1. Kubbabrjótur** | Drag to move the paddle and tap to serve. | **← / →** or **A / D** to move, **Space** to serve. |
 | **2. Risaeðlan** | Hold **← / →** to move and tap **Hoppa** with your other thumb. | **← / →** or **A / D** to move; **Space**, **↑**, or **W** to jump. |
 
-Clear 20 bricks on each side of the wall. Only the bright layer can be hit, and the top row takes two hits. You have three lives for Breakout. After the last brick, the climb starts automatically with no second scan. Jump up through the ledges and land on top of them. The flag halfway up is a checkpoint; falling returns you there rather than restarting Breakout. Reach the golden egg to finish both levels.
+Clear 20 bricks on each side of the wall. Only the bright layer can be hit. During a rally, the ball switches sides at a random interval of 4.5–8 seconds, with a brief **Skiptir bráðum…** warning. Once one side is clear, the ball stays on the side with bricks. The top row takes two hits. You have three lives for Breakout. After the last brick, the climb starts automatically with no second scan. Jump up through the ledges and land on top of them. The flag halfway up is a checkpoint; falling returns you there rather than restarting Breakout. Reach the golden egg to finish both levels.
 
 Graphics: rounded glossy bricks with clearcoat and environment reflections, soft shadows cast onto the real wall (a ShadowMaterial catcher), a glowing ball with a trail and its own light, particle bursts when bricks break, bricks popping in on placement and a paddle that squashes on each hit. Level 2 adds raised mossy ledges, an animated low-poly dinosaur, a checkpoint flag, and a floating egg. The 3D pieces are made in code.
 
@@ -27,6 +27,7 @@ Built with Three.js + WebXR (hit-test, dom-overlay). On iPhone it runs inside **
 | `src/launch-ui.js` | Renders the Variant Launch handoff as a QR code locally |
 | `src/breakout.js` | Game rules and ball physics (no three.js, testable) |
 | `src/scene.js` | 3D graphics, animations and particles |
+| `src/layer-timer.js` | Random wall switches and the advance warning |
 | `src/controls.js` | Drag to move the paddle, tap to serve, keyboard |
 | `src/platformer.js` | Ledge layout, jump physics, checkpoint, and goal |
 | `src/platform-scene.js` | Ledge reveal, dinosaur model and animation, and egg |

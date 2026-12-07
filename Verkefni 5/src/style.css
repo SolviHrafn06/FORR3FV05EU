@@ -65,7 +65,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 #lives i { width: 12px; height: 12px; border-radius: 50%; background: #ff5d73; box-shadow: 0 0 8px #ff5d73; transition: transform .3s, opacity .3s; }
 #lives i.gone { opacity: .2; transform: scale(.6); box-shadow: none; }
 #serve-hint {
-  position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 119px); margin: 0;
+  position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 86px); margin: 0;
   text-align: center; font-size: 16px; text-shadow: 0 1px 4px #000; pointer-events: none;
   animation: breathe 2.2s ease-in-out infinite;
 }
@@ -80,10 +80,12 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 #phase-ui.back { --layer-accent: #ddc6ff; }
 #phase-current { font-weight: 700; color: var(--layer-accent); }
 #phase-counts { font-variant-numeric: tabular-nums; }
-#btn-phase {
-  min-width: 148px; min-height: 44px; padding: 6px 14px;
-  font-size: 15px; color: #171523; background: var(--layer-accent);
+#flip-cue { min-height: 17px; color: #e0dfed; }
+#phase-ui.warning {
+  outline: 2px solid var(--layer-accent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--layer-accent) 50%, transparent);
 }
+#phase-ui.warning #flip-cue { color: var(--layer-accent); font-weight: 700; }
 @media (orientation: landscape) and (min-width: 550px) {
   #phase-ui { left: auto; right: calc(env(safe-area-inset-right) + 10px); transform: none; }
   #serve-hint { bottom: calc(env(safe-area-inset-bottom) + 16px); }
