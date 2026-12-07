@@ -2,61 +2,70 @@
 
 **Sölvi Hrafn Pétursson · FORR3FV05EU · Tækniskólinn**
 
-Kubbabrjótur is a two-level AR game that plays on a real wall. First you break the bricks; then ledges pop out from the same surface and a small dinosaur climbs to the egg.
+Kubbabrjótur er AR-leikur í tveimur borðum sem birtast á veggnum fyrir framan þig. Fyrst brýturðu kubba með bolta. Þegar síðasti kubburinn brotnar koma stallar út úr veggnum og lítil risaeðla þarf að komast upp að gullna egginu.
 
-## How to play
+## Svona spilarðu
 
-| Level | On a phone | On a keyboard |
+| Borð | Í síma | Á lyklaborði |
 |---|---|---|
-| **1. Kubbabrjótur** | Drag to move the paddle and tap to serve. | **← / →** or **A / D** to move, **Space** to serve. |
-| **2. Risaeðlan** | Hold **← / →** to move and tap **Hoppa** with your other thumb. | **← / →** or **A / D** to move; **Space**, **↑**, or **W** to jump. |
+| **1. Kubbabrjótur** | Renndu fingrinum til hliðar til að færa spaðann. Bankaðu á skjáinn til að skjóta boltanum. | **← / →** eða **A / D** færa spaðann. **Bilslá** skýtur boltanum af stað. |
+| **2. Risaeðlan** | Haltu inni **← / →** til að hreyfa þig og ýttu á **Hoppa** með hinum þumlinum. | Notaðu **← / →** eða **A / D** til að færa þig og **bilslá**, **↑** eða **W** til að hoppa. |
 
-Clear 20 bricks on each side of the wall. Only the bright layer can be hit. During a rally, the ball switches sides at a random interval of 4.5–8 seconds, with a brief **Skiptir bráðum…** warning. Once one side is clear, the ball stays on the side with bricks. The top row takes two hits. You have three lives for Breakout. After the last brick, the climb starts automatically with no second scan. Jump up through the ledges and land on top of them. The flag halfway up is a checkpoint; falling returns you there rather than restarting Breakout. Reach the golden egg to finish both levels.
+**Borð 1:** Brjóttu 20 kubba hvorum megin við vegginn. Boltinn hittir bara upplýstu kubbana. Á meðan boltinn er á ferð skiptir hann sjálfkrafa um hlið með 4,5–8 sekúndna millibili. Rétt áður birtist **Skiptir bráðum…**. Þegar önnur hliðin er tóm heldurðu áfram á þeirri sem á kubba eftir. Kubbarnir í efstu röðinni þola tvö högg og þú átt þrjú líf.
 
-Graphics: rounded glossy bricks with clearcoat and environment reflections, soft shadows cast onto the real wall (a ShadowMaterial catcher), a glowing ball with a trail and its own light, particle bursts when bricks break, bricks popping in on placement and a paddle that squashes on each hit. Level 2 adds raised mossy ledges, an animated low-poly dinosaur, a checkpoint flag, and a floating egg. The 3D pieces are made in code.
+**Borð 2:** Þegar síðasti kubburinn brotnar byrjar næsta borð án þess að þú þurfir að skanna vegginn aftur. Þú getur stokkið upp í gegnum stallana og lent ofan á þeim. Ef þú dettur eftir að þú hefur náð fánanum byrjarðu aftur hjá honum. Náðu gullna egginu til að klára leikinn.
 
-Built with Three.js + WebXR (hit-test, dom-overlay). On iPhone it runs inside **Variant Launch** (an App Clip that adds WebXR to iOS). Android Chrome runs it natively.
+## Útlit og hreyfingar
 
-## Files
+Kubbarnir eru glansandi með ávölum brúnum og kasta mjúkum skuggum á vegginn. Boltinn skilur eftir sig ljósrák, kubbarnir splundrast þegar þeir brotna og spaðinn fjaðrar við högg. Í seinna borðinu skjótast mosavaxnir stallar út úr veggnum, risaeðlan hreyfir fæturna þegar hún gengur og eggið svífur yfir efsta stallinum. Þrívíddarmódelin eru búin til í kóðanum.
 
-| File | What it does |
+Leikurinn notar Three.js og WebXR (`hit-test` og `dom-overlay`). Á iPhone er hann opnaður í **Variant Launch**, sem er App Clip. Á Android má opna leikinn beint í Chrome ef síminn styður WebXR.
+
+## Skrár
+
+| Skrá | Hvað er í henni? |
 |---|---|
-| `index.html` | UI and loading the Launch SDK |
-| `src/main.js` | Renderer, AR session, automatic wall placement, game loop, HUD |
-| `src/wall-placement.js` | Checks vertical planes, 2-5 m range and tracking stability |
-| `src/launch-ui.js` | Renders the Variant Launch handoff as a QR code locally |
-| `src/breakout.js` | Game rules and ball physics (no three.js, testable) |
-| `src/scene.js` | 3D graphics, animations and particles |
-| `src/layer-timer.js` | Random wall switches and the advance warning |
-| `src/controls.js` | Drag to move the paddle, tap to serve, keyboard |
-| `src/platformer.js` | Ledge layout, jump physics, checkpoint, and goal |
-| `src/platform-scene.js` | Ledge reveal, dinosaur model and animation, and egg |
-| `src/platform-controls.js` | Keyboard and two-thumb touch controls |
-| `test/` | Breakout, climb, wall detection and Launch URL tests (`npm test`) |
+| `index.html` | Viðmótið og hleðsla á Launch SDK. |
+| `src/main.js` | Birting leiksins, AR, staðsetning á vegg, leikjalykkja og það sem birtist á skjánum. |
+| `src/wall-placement.js` | Athugar hvort flöturinn sé lóðréttur, í 2–5 m fjarlægð og nægilega stöðugur. |
+| `src/launch-ui.js` | Býr til QR-kóða fyrir Variant Launch. |
+| `src/breakout.js` | Leikreglur og hreyfing boltans, án Three.js svo hægt sé að prófa þetta sér. |
+| `src/scene.js` | Þrívíddargrafík, hreyfingar og agnir í fyrra borðinu. |
+| `src/layer-timer.js` | Slembivalinn tími á milli skiptinga og viðvörun áður en boltinn skiptir um hlið. |
+| `src/controls.js` | Stýringar fyrir spaðann og boltann, bæði með snertingu og lyklaborði. |
+| `src/platformer.js` | Staðsetning stalla, stökk, fáninn og markmiðið. |
+| `src/platform-scene.js` | Hreyfing stallanna, risaeðlan og eggið. |
+| `src/platform-controls.js` | Stýringar fyrir risaeðluna með lyklaborði eða tveimur þumlum. |
+| `test/` | Prófanir fyrir bæði borðin, veggskönnun og Launch-slóðir (`npm test`). |
 
-## Run on your computer (no AR)
+## Prófa í tölvu án AR
 
-```
+Keyrðu þetta í möppunni **Verkefni 5**:
+
+```sh
 npm ci
 npm run dev
 ```
-Open http://localhost:5173 and press **Prófa án AR**. Both levels work in this mode; only the camera and wall detection are skipped.
 
-## Testing on iPhone through the VS Code tunnel
+Opnaðu [localhost:5173](http://localhost:5173) og ýttu á **Prófa án AR**. Þú getur spilað bæði borðin án myndavélar eða veggskönnunar.
 
-1. Keep your existing `VITE_LAUNCH_KEY` in `.env`. In the Variant Launch dashboard, authorize the exact HTTPS tunnel hostname.
-2. Run `npm run build` from this folder. Keep Live Server / port forwarding active on port 5500. If Live Server serves the repository root, the game is at `/Verkefni%205/dist/` on your HTTPS tunnel. If it serves only this folder, the path is `/dist/`.
-3. Open that built page on the PC and scan the **Launch AR** QR with the iPhone camera. Tap the Launch card, then **Byrja AR** in the viewer. The page only shows a QR for a Variant Launch link; the phone scanner does not accept a plain game URL. For a dashboard-generated Launch Code, set `VITE_LAUNCH_CODE_URL` in `.env` to its link and rebuild. `VITE_AR_TEST_URL` sets the phone-accessible target when the desktop page is opened on localhost.
-4. If Microsoft shows a Dev Tunnel warning, tap **Continue**. The Launch viewer must be able to reach the forwarded game as well. If the interstitial or sign-in prevents it, use a Launch-authorized HTTPS host/tunnel reachable from the viewer. No tunnel permission is changed by this game.
+## Prófa á iPhone með VS Code
 
-## How placement works
+1. Geymdu `VITE_LAUNCH_KEY` í `.env`. Leyfðu nákvæmlega það lén sem birtist í HTTPS-slóðinni frá VS Code á stjórnborði Variant Launch.
+2. Keyrðu `npm run build` í möppunni **Verkefni 5**. Hafðu Live Server í gangi og port 5500 framsent í VS Code. Ef Live Server var ræstur úr rót geymslunnar er leikurinn á `/Verkefni%205/dist/` undir HTTPS-slóðinni. Ef hann var ræstur úr **Verkefni 5** er slóðin `/dist/`.
+3. Opnaðu byggðu útgáfuna í tölvunni og skannaðu **Launch AR**-kóðann með myndavélinni á iPhone. Opnaðu Launch-kortið og ýttu á **Byrja AR**. Skanninn tekur við Variant Launch-kóða, ekki venjulegri vefslóð leiksins.
+4. Ef Microsoft sýnir viðvörun fyrir Dev Tunnel skaltu ýta á **Continue**. Launch þarf líka að ná í leikinn. Ef viðvörunin eða innskráningin kemur í veg fyrir það þarftu að nota aðgengilega HTTPS-slóð sem er leyfð í Variant Launch.
 
-Point the camera at a flat, well-lit wall about 2-5 metres away. Hold steady for a moment and the board emerges automatically. Ground, tables, steeply angled surfaces, out-of-range hits, and unstable tracking do not start the game. Tap **Færa** to scan another wall without restarting the current level. **Prófa án AR** still opens desktop preview.
+Ef þú opnar leikinn á `localhost` í tölvunni segir `VITE_AR_TEST_URL` símanum hvaða HTTPS-slóð hann á að nota. Ef þú býrð til Launch-kóða á stjórnborðinu geturðu sett slóð hans í `VITE_LAUNCH_CODE_URL` í `.env` og keyrt `npm run build` aftur. Leikurinn breytir ekki aðgangsstillingum á framsenda portinu.
 
-The game uses plane hit-tests, gravity alignment, and a hold-steady check rather than image recognition. A vertical plane can also be a door or another upright flat surface. The phone must actually report a vertical plane; blank glossy walls are harder to track. Try a wall with some detail, and move the phone gently to help tracking before holding steady.
+## Svona finnur leikurinn vegginn
 
-## Libraries and testing
+Beindu myndavélinni að flötum, vel lýstum vegg í 2–5 metra fjarlægð. Haltu símanum kyrrum í smástund og borðið birtist. Gólf, borðplötur, hallandi fletir og fletir utan réttrar fjarlægðar eru ekki teknir gild. Ýttu á **Færa** til að velja annan vegg án þess að byrja borðið upp á nýtt.
 
-- [Three.js](https://threejs.org/) for 3D rendering, [WebXR](https://www.w3.org/TR/webxr/) for wall placement, and [Variant Launch](https://launch.variant3d.com/) for the iPhone handoff.
-- [node-qrcode](https://github.com/soldair/node-qrcode) draws the Launch QR. [Vite](https://vite.dev/) builds the app.
-- Run `npm test` to check the rules. The climb test plays all seven jumps and checks the checkpoint. Both levels can be tried in desktop preview; test wall tracking separately on a phone.
+Leikurinn greinir ekki hvað er á myndinni. Hann athugar með WebXR hvort síminn sjái lóðréttan flöt og hvort mælingin haldist stöðug. Lokuð hurð getur því virkað eins og veggur. Ef síminn finnur ekki flötinn skaltu prófa vel lýstan vegg með einhverjum smáatriðum og hreyfa símann rólega áður en þú heldur honum kyrrum.
+
+## Söfn og prófanir
+
+- [Three.js](https://threejs.org/) teiknar þrívíddarumhverfið, [WebXR](https://www.w3.org/TR/webxr/) finnur flötinn og [Variant Launch](https://launch.variant3d.com/) opnar leikinn á iPhone.
+- [node-qrcode](https://github.com/soldair/node-qrcode) teiknar QR-kóðann og [Vite](https://vite.dev/) sér um að keyra og byggja vefinn.
+- Keyrðu `npm test` til að prófa leikreglurnar. Prófið fyrir seinna borðið fer í gegnum öll sjö stökkin og athugar að fáninn virki. Hægt er að prófa bæði borðin í tölvu, en prófa þarf veggskönnunina sérstaklega í síma.
