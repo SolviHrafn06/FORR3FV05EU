@@ -22,6 +22,17 @@ export function checkWall(position, normal, camera) {
   return { status: 'wall', position, normal, distance };
 }
 
+// Runtime order is nearest-first. Reject floors without throwing away later wall hits.
+export function chooseWall(candidates,camera) {
+  let first={status:'searching'};
+  for(const {position,normal,matrix} of candidates){
+    const hit=checkWall(position,normal,camera);
+    if(hit.status==='wall')return {...hit,matrix};
+    if(first.status==='searching'&&hit.status!=='searching')first=hit;
+  }
+  return first;
+}
+
 export function createWallLock() {
   let first = null;
   let since = 0;
@@ -29,6 +40,7 @@ export function createWallLock() {
   let samples = 0;
   return {
     reset() { first = null; samples = 0; },
+    progress(now) { return first?Math.min(1,(now-since)/STABLE_MS,samples/MIN_SAMPLES):0; },
     update(hit, now) {
       if (hit.status !== 'wall') {
         first = null;

@@ -4,6 +4,10 @@
 
 Kubbabrjótur er AR-leikur í tveimur borðum sem birtast á veggnum fyrir framan þig. Fyrst brýturðu kubba með bolta. Þegar síðasti kubburinn brotnar koma stallar út úr veggnum og lítil risaeðla þarf að komast upp að gullna egginu.
 
+## Spila leikinn
+
+[Opna Kubbabrjót á GitHub Pages](https://solvihrafn06.github.io/FORR3FV05EU/Verkefni%205/play/). Veldu **Prófa án AR** til að byrja á fyrsta borði. Með **Prófa borð 2** geturðu farið beint í risaeðluborðið í forskoðun. Í AR byrjarðu alltaf á fyrsta borði.
+
 ## Svona spilarðu
 
 | Borð | Í síma | Á lyklaborði |
@@ -17,7 +21,7 @@ Kubbabrjótur er AR-leikur í tveimur borðum sem birtast á veggnum fyrir frama
 
 ## Útlit og hreyfingar
 
-Kubbarnir eru glansandi með ávölum brúnum og kasta mjúkum skuggum á vegginn. Boltinn skilur eftir sig ljósrák, kubbarnir splundrast þegar þeir brotna og spaðinn fjaðrar við högg. Í seinna borðinu skjótast mosavaxnir stallar út úr veggnum, risaeðlan hreyfir fæturna þegar hún gengur og eggið svífur yfir efsta stallinum. Þrívíddarmódelin eru búin til í kóðanum.
+Kubbarnir eru glansandi með ávölum brúnum og kasta mjúkum skuggum á vegginn. Boltinn skilur eftir sig ljósrák, kubbarnir splundrast þegar þeir brotna og spaðinn fjaðrar við högg. Í seinna borðinu skjótast mosavaxnir klettar út úr veggnum. Risaeðlan snýr sér, hreyfir skottið á hlaupum og fjaðrar við lendingu. Gullna eggið svífur yfir hreiðrinu efst og fáninn skiptir um lit þegar þú nærð honum. Þrívíddarmódelin eru búin til í kóðanum.
 
 Leikurinn notar Three.js og WebXR (`hit-test` og `dom-overlay`). Á iPhone er hann opnaður í **Variant Launch**, sem er App Clip. Á Android má opna leikinn beint í Chrome ef síminn styður WebXR.
 
@@ -60,7 +64,7 @@ Ef þú opnar leikinn á `localhost` í tölvunni segir `VITE_AR_TEST_URL` síma
 
 ## Svona finnur leikurinn vegginn
 
-Beindu myndavélinni að flötum, vel lýstum vegg í 2–5 metra fjarlægð. Haltu símanum kyrrum í smástund og borðið birtist. Gólf, borðplötur, hallandi fletir og fletir utan réttrar fjarlægðar eru ekki teknir gild. Ýttu á **Færa** til að velja annan vegg án þess að byrja borðið upp á nýtt.
+Beindu myndavélinni að flötum, vel lýstum vegg í 2–5 metra fjarlægð. Þegar leikurinn finnur vegg birtist græn framvindustika. Haltu símanum kyrrum þar til stikan fyllist og borðið birtist. Ef síminn sér bæði gólf og nothæfan vegg í sömu mælingu velur leikurinn vegginn. Gólf, borðplötur, hallandi fletir og fletir utan réttrar fjarlægðar eru ekki teknir gild. Ýttu á **Færa** til að velja annan vegg án þess að byrja borðið upp á nýtt.
 
 Leikurinn greinir ekki hvað er á myndinni. Hann athugar með WebXR hvort síminn sjái lóðréttan flöt og hvort mælingin haldist stöðug. Lokuð hurð getur því virkað eins og veggur. Ef síminn finnur ekki flötinn skaltu prófa vel lýstan vegg með einhverjum smáatriðum og hreyfa símann rólega áður en þú heldur honum kyrrum.
 
@@ -69,3 +73,22 @@ Leikurinn greinir ekki hvað er á myndinni. Hann athugar með WebXR hvort sími
 - [Three.js](https://threejs.org/) teiknar þrívíddarumhverfið, [WebXR](https://www.w3.org/TR/webxr/) finnur flötinn og [Variant Launch](https://launch.variant3d.com/) opnar leikinn á iPhone.
 - [node-qrcode](https://github.com/soldair/node-qrcode) teiknar QR-kóðann og [Vite](https://vite.dev/) sér um að keyra og byggja vefinn.
 - Keyrðu `npm test` til að prófa leikreglurnar. Prófið fyrir seinna borðið fer í gegnum öll sjö stökkin og athugar að fáninn virki. Hægt er að prófa bæði borðin í tölvu, en prófa þarf veggskönnunina sérstaklega í síma.
+
+
+## Myndir og myndband
+
+![Fyrsta borð: Kubbabrjótur](media/kubbabrot.jpg)
+
+![Annað borð: risaeðlan, klettastallarnir og gullna eggið](media/risaedla.jpg)
+
+[Sjá stutt myndband af báðum borðum (MP4)](media/syning.mp4). Myndirnar og myndbandið eru úr vafraforskoðun án AR.
+
+## Útkoma
+
+Frumgerðin er orðin að stuttum leik með tveimur ólíkum borðum. Veggurinn er hluti af leiknum: boltinn fer á milli hliðanna í fyrra borðinu og stallarnir spretta út úr sama vegg í því seinna. Hægt er að spila bæði borðin í vafra án AR. Sjálfvirku prófin ná yfir boltann, skiptinguna, stökkin, fánann og reglurnar um staðsetningu á vegg. Forskoðunin var prófuð í Edge í tölvu- og símastærð; það kemur ekki í stað prófunar á iPhone.
+
+Næst myndi ég prófa Variant Launch á iPhone frá GitHub Pages og prófa staðsetninguna á nokkrum veggjum í mismunandi birtu. Ég myndi líka fylgjast með því hvort nýir spilarar átta sig strax á hliðaskiptingunni í fyrra borðinu.
+
+## Endurbyggja GitHub Pages útgáfuna
+
+Keyrðu `npm run build -- --outDir play` í **Verkefni 5**. Fyrir þessa útgáfu á `VITE_AR_TEST_URL` að benda á GitHub Pages slóðina hér fyrir ofan, ekki tímabundið portforward. Ef þú notar fyrirfram búinn `VITE_LAUNCH_CODE_URL` þarf hann að opna sömu Pages slóð. Settu nýja `play/index.html` og nýju skrárnar í `play/assets/` á GitHub saman. Ekki setja `.env` eða `node_modules` í skilamöppuna.

@@ -116,3 +116,12 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 @keyframes fade-in { from { opacity: 0; transform: scale(.96); } }
 @media (prefers-reduced-motion: reduce) { #serve-hint, #end { animation: none; } }
 .hidden { display: none !important; }
+
+#wall-progress {
+  position: fixed; z-index: 2; left: 50%; top: calc(50% + 48px);
+  transform: translateX(-50%); width: min(190px, 52vw); height: 8px;
+  accent-color: #85df99; border: none; border-radius: 12px; overflow: hidden;
+}
+#wall-progress::-webkit-progress-bar { background: #172c2a; }
+#wall-progress::-webkit-progress-value { background: #85df99; }
+#btn-preview-climb { color: #b6dca9; }

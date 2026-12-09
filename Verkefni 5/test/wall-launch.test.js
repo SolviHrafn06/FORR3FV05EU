@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
-import { checkWall, createWallLock } from '../src/wall-placement.js';
+import { checkWall, chooseWall, createWallLock } from '../src/wall-placement.js';
 import { getLaunchLink, launchTarget, variantLaunchCode } from '../src/launch-link.js';
 
 const v = (x, y, z) => new Vector3(x, y, z);
@@ -58,4 +58,22 @@ test('QR accepts only Variant Launch URLs and upgrades provider http links', () 
   for (const url of ['https://game.example/dist/', 'https://launchar.app/sdk/v1', 'https://launchar.app.example/launch/Example1', 'https://launchar.app@game.example/launch/Example1']) {
     assert.equal(variantLaunchCode(url), null);
   }
+});
+
+test('a floor hit does not hide the first usable wall hit later in the frame',()=>{
+  const camera=new Vector3(0,1,0);
+  const floor={position:new Vector3(0,0,-1),normal:new Vector3(0,1,0)};
+  const close={position:new Vector3(0,1,-1),normal:new Vector3(0,0,1)};
+  const wall={position:new Vector3(0,1,-3),normal:new Vector3(0,0,1),matrix:'wall'};
+  assert.equal(chooseWall([floor,close,wall],camera).matrix,'wall');
+  assert.equal(chooseWall([floor,close],camera).status,'not-wall');
+  assert.equal(chooseWall([],camera).status,'searching');
+});
+
+test('wall-lock progress grows and resets on an invalid hit',()=>{
+  const lock=createWallLock(),wall={status:'wall',position:new Vector3(0,1,-3),normal:new Vector3(0,0,1)};
+  for(const t of [0,100,200,300])lock.update(wall,t);
+  assert.ok(lock.progress(300)>.4&&lock.progress(300)<.5);
+  lock.update({status:'not-wall'},350);
+  assert.equal(lock.progress(350),0);
 });

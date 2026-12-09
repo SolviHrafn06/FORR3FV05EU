@@ -26,6 +26,7 @@
       <p>Brjóttu kubbana og hjálpaðu risaeðlunni að komast upp vegginn.</p>
       <button id="btn-ar" disabled>Hleð…</button>
       <button id="btn-preview" class="secondary">Prófa án AR</button>
+      <button id="btn-preview-climb" class="secondary">Prófa borð 2</button>
       <p id="start-msg" class="small" role="status"></p>
       <div id="launch-qr" class="hidden">
         <canvas id="launch-code" role="img" aria-label="Launch AR QR kóði"></canvas>
@@ -38,7 +39,9 @@
     <div id="game" class="hidden">
       <div id="pad" class="hidden"></div>
       <div id="hud"><span id="score">0</span><span id="lives" aria-label="Líf"></span></div>
-      <p id="hint">Beindu símanum að vegg</p>
+      <div id="scan-ui"><p id="hint">Beindu símanum að vegg</p>
+        <progress id="wall-progress" class="hidden" max="1" value="0" aria-label="Veggskönnun"></progress>
+      </div>
       <p id="serve-hint" class="hidden">Bankaðu til að skjóta · renndu til að færa spaðann</p>
       <div id="phase-ui" class="hidden">
         <div id="phase-current" role="status"></div>

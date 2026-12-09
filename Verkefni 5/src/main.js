@@ -7,7 +7,7 @@ import { createClimbControls } from './platform-controls.js';
 import { buildClimbScene } from './platform-scene.js';
 import { createClimb, GOAL, stepClimb } from './platformer.js';
 import { createControls } from './controls.js';
-import { checkWall, createWallLock } from './wall-placement.js';
+import { chooseWall, createWallLock } from './wall-placement.js';
 import { getLaunchLink, launchTarget } from './launch-link.js';
 
 const $ = (id) => document.getElementById(id);
@@ -96,7 +96,8 @@ async function configureAR(launch) {
 window.addEventListener('vlaunch-initialized', (event) => configureAR(event.detail), { once: true });
 window.launchInfo.then(configureAR);
 
-$('btn-preview').onclick = startPreview;
+$('btn-preview').onclick = () => startPreview(1);
+$('btn-preview-climb').onclick = () => startPreview(2);
 $('btn-exit').onclick = () => (mode === 'ar' ? renderer.xr.getSession()?.end() : exitGame());
 $('btn-again').onclick = newGame;
 $('btn-move').onclick = scanWall;
@@ -108,6 +109,7 @@ async function startAR() {
   let session;
   arBtn.disabled = true;
   $('btn-preview').disabled = true;
+  $('btn-preview-climb').disabled = true;
   startMsg.textContent = '';
   try {
     session = await navigator.xr.requestSession('immersive-ar', {
@@ -130,10 +132,11 @@ async function startAR() {
   } finally {
     arBtn.disabled = false;
     $('btn-preview').disabled = false;
+    $('btn-preview-climb').disabled = false;
   }
 }
 
-function startPreview() {
+function startPreview(board) {
   mode = 'preview';
   scene.background = new THREE.Color(0x15171c);
   backdrop.visible = true;
@@ -146,13 +149,14 @@ function startPreview() {
   wall.visible = true;
   setPlacingUI(false);
   $('hint').textContent = '';
+  if (board === 2) beginClimb();
 }
 
 // Keep the game board clear of the controls in narrow and short previews.
 function fitPreviewCamera() {
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const climbMode = level === 2;
-  const dist = Math.max(climbMode ? 1.55 : 1.17, (climbMode ? 0.60 : 0.5) / (t * camera.aspect));
+  const dist = Math.max(climbMode ? 1.48 : 1.17, (climbMode ? 0.54 : 0.5) / (t * camera.aspect));
   const targetY = climbMode ? 0.065 : 0;
   camera.position.set(0, targetY, dist);
   camera.lookAt(0, targetY, 0);
@@ -241,7 +245,8 @@ function setPlacingUI(placing) {
   show($('climb-hud'), platformer);
   show($('climb-controls'), platformer && climbIntro >= CLIMB_REVEAL && !climb?.won);
   show($('btn-move'), !placing && mode === 'ar');
-  show($('hint'), placing);
+  show($('scan-ui'), placing);
+  if (!placing) show($('wall-progress'), false);
   if (!breakout) show($('serve-hint'), false);
 }
 
@@ -259,6 +264,8 @@ function scanWall() {
   wallLock.reset();
   show($('end'), false);
   $('hint').textContent = 'Beindu símanum að vegg í 2–5 m fjarlægð.';
+  $('wall-progress').value = 0;
+  show($('wall-progress'), false);
   setPlacingUI(true);
 }
 
@@ -273,7 +280,7 @@ function revealWallGame({ position, normal }) {
   reticle.visible = false;
   revealElapsed = 0;
   placed = true;
-  show($('hint'), false);
+  show($('scan-ui'), false);
 }
 
 function wallHint(hit) {
@@ -291,21 +298,35 @@ renderer.setAnimationLoop((t, frame) => {
 
   if (frame && hitSource && !placed) {
     const space = renderer.xr.getReferenceSpace();
-    const pose = frame.getHitTestResults(hitSource)[0]?.getPose(space);
-    const viewer = frame.getViewerPose(space);
+    const viewer = space && frame.getViewerPose(space);
     let hit = { status: 'searching' };
-    if (pose && viewer) {
-      reticle.matrix.fromArray(pose.transform.matrix);
-      reticle.matrixWorldNeedsUpdate = true;
-      _hitPosition.setFromMatrixPosition(reticle.matrix);
-      _hitNormal.setFromMatrixColumn(reticle.matrix, 1);
+    if (viewer) {
       _viewerPosition.copy(viewer.transform.position);
-      hit = checkWall(_hitPosition, _hitNormal, _viewerPosition);
+      const results=frame.getHitTestResults(hitSource);
+      function* candidates(){
+        for(const result of results){
+          const pose=result.getPose(space);
+          if(!pose)continue;
+          const matrix=pose.transform.matrix;
+          _m.fromArray(matrix);
+          _hitPosition.setFromMatrixPosition(_m);
+          _hitNormal.setFromMatrixColumn(_m,1);
+          yield {position:_hitPosition,normal:_hitNormal,matrix};
+        }
+      }
+      hit=chooseWall(candidates(),_viewerPosition);
+      if(hit.matrix){
+        reticle.matrix.fromArray(hit.matrix);
+        reticle.matrixWorldNeedsUpdate=true;
+      }
     }
     reticle.visible = hit.status === 'wall';
     const hint = wallHint(hit);
     if ($('hint').textContent !== hint) $('hint').textContent = hint;
-    if (wallLock.update(hit, t)) revealWallGame(hit);
+    const locked=wallLock.update(hit,t);
+    show($('wall-progress'),hit.status==='wall');
+    $('wall-progress').value=wallLock.progress(t);
+    if(locked)revealWallGame(hit);
   }
 
   if (placed) {

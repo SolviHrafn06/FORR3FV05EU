@@ -5,35 +5,61 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <title>Kubbabrjótur AR</title>
   <script>
-    // Variant Launch gives iPhone a WebXR viewer. Listener must exist before the SDK loads.
+    // Load early, but don't block preview if the Launch service is slow or unavailable.
     window.launchInfo = new Promise((resolve) => {
+      const key = 'Ppj8ZJDjUjSVppynaVh52CGHk3lLM37H';
+      if (!key || key.startsWith('%')) return resolve(null);
       window.addEventListener('vlaunch-initialized', (e) => resolve(e.detail), { once: true });
-      setTimeout(() => resolve(null), 4000);
+      const sdk = document.createElement('script');
+      sdk.src = `https://launchar.app/sdk/v1?key=${encodeURIComponent(key)}`;
+      sdk.addEventListener('error', () => resolve(null), { once: true });
+      document.head.appendChild(sdk);
+      setTimeout(() => resolve(null), 6000);
     });
-    const key = 'Ppj8ZJDjUjSVppynaVh52CGHk3lLM37H';
-    if (key && !key.startsWith('%')) {
-      document.write(`<script src="https://launchar.app/sdk/v1?key=${encodeURIComponent(key)}&redirect=true"><\/script>`);
-    }
   </script>
-  <script type="module" crossorigin src="./assets/index-DH6OrLnT.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-C5s4bnk_.css">
+  <script type="module" crossorigin src="./assets/index-CI6o2bvb.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-6xt4itab.css">
 </head>
 <body>
   <div id="overlay">
     <div id="start" class="screen">
       <h1>Kubbabrjótur</h1>
-      <p>Beindu símanum að vegg og brjóttu kubba sem birtast á honum.</p>
+      <p>Brjóttu kubbana og hjálpaðu risaeðlunni að komast upp vegginn.</p>
       <button id="btn-ar" disabled>Hleð…</button>
       <button id="btn-preview" class="secondary">Prófa án AR</button>
-      <p id="start-msg" class="small"></p>
+      <button id="btn-preview-climb" class="secondary">Prófa borð 2</button>
+      <p id="start-msg" class="small" role="status"></p>
+      <div id="launch-qr" class="hidden">
+        <canvas id="launch-code" role="img" aria-label="Launch AR QR kóði"></canvas>
+        <p>Skannaðu með myndavélinni á iPhone.</p>
+        <a id="launch-link" href="#">Opna í Launch AR</a>
+      </div>
+      <p id="launch-qr-note" class="small"></p>
     </div>
 
     <div id="game" class="hidden">
       <div id="pad" class="hidden"></div>
       <div id="hud"><span id="score">0</span><span id="lives" aria-label="Líf"></span></div>
-      <p id="hint">Beindu símanum að vegg</p>
-      <p id="serve-hint" class="hidden">Snertu til að skjóta · dragðu til að færa spaðann</p>
-      <button id="btn-place" class="hidden" disabled>Setja hér</button>
+      <div id="scan-ui"><p id="hint">Beindu símanum að vegg</p>
+        <progress id="wall-progress" class="hidden" max="1" value="0" aria-label="Veggskönnun"></progress>
+      </div>
+      <p id="serve-hint" class="hidden">Bankaðu til að skjóta · renndu til að færa spaðann</p>
+      <div id="phase-ui" class="hidden">
+        <div id="phase-current" role="status"></div>
+        <div id="phase-counts"></div>
+        <div id="flip-cue" role="status"></div>
+      </div>
+      <div id="climb-hud" class="hidden">
+        <strong>Borð 2 · Risaeðlan</strong>
+        <span id="climb-progress"></span>
+      </div>
+      <div id="climb-controls" class="hidden">
+        <div class="climb-directions">
+          <button id="climb-left" type="button" aria-label="Fara til vinstri" aria-keyshortcuts="ArrowLeft A">←</button>
+          <button id="climb-right" type="button" aria-label="Fara til hægri" aria-keyshortcuts="ArrowRight D">→</button>
+        </div>
+        <button id="climb-jump" type="button" aria-keyshortcuts="Space ArrowUp W">Hoppa</button>
+      </div>
       <button id="btn-move" class="secondary small-btn hidden">Færa</button>
       <button id="btn-exit" class="secondary small-btn">Hætta</button>
       <div id="end" class="screen hidden">
